@@ -1,0 +1,53 @@
+<?xml version="1.0"?>
+<Patch>
+    <TitleID>
+        <ID>CUSA09120</ID>
+    </TitleID>
+    <Metadata Title="Happy Dungeons" Name="Graphics: Disable Glow" Author="Happy Dungeons Resurrected" Note="Bright things no longer glow around their edges. Improves performance." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x004164EF" Value="EB17"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Graphics: Simpler soft shadows in corners" Author="Happy Dungeons Resurrected" Note="Reduces soft shadows in corners and below objects. Improves performance." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x004200C3" Value="31C09090"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Graphics: Disable soft shadows in corners" Author="Happy Dungeons Resurrected" Note="Stops soft shadows in corners and under objects. Makes picture look flatter. Improves performance." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x0041F510" Value="C3"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Graphics: Disable light rays" Author="Happy Dungeons Resurrected" Note="No visible rays of light in the air. Only some rooms have them, mostly seen in forests. Improves performance." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x0041651A" Value="EB11"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Graphics: Disable distance blur" Author="Happy Dungeons Resurrected" Note="What is out of focus stays sharp. Improves performance." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x00416650" Value="EB33"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Graphics: Disable motion blur" Author="Happy Dungeons Resurrected" Note="Disables picture smear. Improves performance." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x0041711C" Value="90E965010000"/>
+            <Line Type="bytes" Address="0x00417290" Value="9090909090"/>
+            <Line Type="bytes" Address="0x004172BB" Value="9090909090"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Graphics: Disable reflections" Author="Happy Dungeons Resurrected" Note="Disables reflections in-game, such as certain floors. Improves performance." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x0041D1C5" Value="833800"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Graphics: Disable floor fog" Author="Happy Dungeons Resurrected" Note="Disables drifting fog on the floor of dungeons. Improves performance." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x011FA431" Value="90E942060000"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Graphics: Disable shadows" Author="Happy Dungeons Resurrected" Note="Player, enemies and walls cast no shadows. Best together with the Disable light rays patch. Improves performance." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x0041DE7C" Value="90E99E010000"/>
+        </PatchList>
+    </Metadata>
+</Patch>

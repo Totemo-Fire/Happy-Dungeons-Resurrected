@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Happy Dungeons: friends{{jewels}}, lobbies and Happy Jewels{{/jewels}}{{none}} and lobbies{{/none}}</title>
+<style>
+:root { --bg: #f4f1ea; --card: #fff; --ink: #2b2620; --soft: #6d6558; --line: #ddd5c7; --go: #a3341f; --goink: #fff; --ok: #2f7d4a; }
+@media (prefers-color-scheme: dark) { :root { --bg: #1d1a16; --card: #28241e; --ink: #f0eadf; --soft: #aca290; --line: #423b31; --go: #e0694f; --goink: #1d1a16; --ok: #7ccb95; } }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.5 system-ui, sans-serif; }
+main { max-width: 620px; margin: 0 auto; padding: 28px 16px 60px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; } h2 { font-size: 1.1rem; margin: 0 0 10px; }
+p { margin: 0 0 12px; } .soft { color: var(--soft); font-size: .93rem; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin-top: 16px; }
+button { font: inherit; font-weight: 600; padding: 9px 18px; border: 0; border-radius: 8px; background: var(--go); color: var(--goink); cursor: pointer; }
+button.plain { background: none; color: var(--ink); border: 1px solid var(--line); font-weight: 400; } button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
+input[type=text], input[type=password] { font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); width: 11em; } #code { width: 9.5em; text-transform: uppercase; letter-spacing: .12em; }
+{{jewels}}#packs { display: flex; flex-wrap: wrap; gap: 8px; } #packs button { min-width: 5.2em; }
+select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+{{/jewels}}input[type=file] { font: inherit; max-width: 100%; }
+ul { list-style: none; margin: 0; padding: 0; } li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); }
+li > div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; } h3 { font-size: 1rem; margin: 16px 0 4px; }
+li:first-child { border-top: 0; } .on { color: var(--ok); } .code { font-size: 1.6rem; letter-spacing: .14em; font-weight: 700; }
+form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } label { display: block; }
+#note { min-height: 1.5em; margin-top: 14px; font-weight: 600; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Friends{{jewels}}, lobbies and Happy Jewels{{/jewels}}{{none}} and lobbies{{/none}}</h1>
+  <p class="soft">Happy Dungeons on PS4 and shadPS4. Join a friend here, and your game goes to their lobby.</p>
+  <p id="note" role="status"></p>
+  <div id="in">
+  <section>
+    <h2>Sign in with your name and password</h2>
+    <form id="loginform"><label>Name <input type="text" id="name" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+      <label>Password <input type="password" id="password" maxlength="100" autocomplete="current-password"></label>
+      <button>Sign in</button> <button type="button" class="plain" id="newlogin">I am new: make this login</button></form>
+    <p class="soft" style="margin-top:12px">The same name and password go into shadPS4's user manager, under ShadNet. A name has 3 to 16 letters, digits, - or _; a password at least 8 characters. Use a password that you use nowhere else: shadPS4 sends it without encryption.</p>
+    <p class="soft">For a PS4 make this login too. Then this page gives you the account file that the patch maker asks for.</p>
+    <p class="soft">You have an account file already? Sign in with it below and make the login there, so you stay the same player.</p>
+  </section>
+  <section>
+    <h2>Sign in with your account file</h2>
+    <p><label for="file">Choose <b>happydungeons_identity.json</b>, or <b>winDurango.json</b> if you play on PC.</label></p>
+    <p><input type="file" id="file" accept=".json,application/json"></p>
+    <p class="soft"><label><input type="checkbox" id="keep"> Keep me signed in on this device</label></p>
+    <p class="soft">The file stays on your device. The page only proves to the server that you have it.</p>
+  </section>
+  </div>
+  <div id="app" hidden>
+    <section>
+      <h2 id="me"></h2>
+      <p id="game"></p>
+      <p id="mine" hidden>Your lobby code: <span class="code" id="mycode"></span></p>
+    </section>
+    <section>
+      <h2>Join with a lobby code</h2>
+      <form id="codeform"><label>Code <input type="text" id="code" maxlength="6" autocomplete="off" spellcheck="false"></label><button>Join</button></form>
+    </section>
+    <section><h2>Friends</h2><ul id="friends"></ul>
+      <div id="askingbox" hidden><h3>They want to be your friend</h3><ul id="asking"></ul></div>
+      <div id="askedbox" hidden><h3>You have asked</h3><ul id="asked"></ul></div>
+      <div id="blockedbox" hidden><h3>Blocked</h3><ul id="blocked"></ul></div>
+      <form id="addform" style="margin-top:14px"><label>Name <input type="text" id="friendname" maxlength="16" autocomplete="off" autocapitalize="none" spellcheck="false"></label><button>Add friend</button></form>
+      <p class="soft" style="margin-top:12px">It is the same list as in shadPS4's friends window.</p>
+    </section>
+{{jewels}}    <section>
+      <h2>Happy Jewels</h2>
+      <ul id="purses"></ul>
+      <div id="take" hidden>
+        <p><label for="who" id="wholabel">For</label> <select id="who"></select></p>
+        <p>Take a pack. They are free, because the PlayStation Store no longer sells them.</p>
+        <p id="packs"></p>
+      </div>
+      <p class="soft">The game shows the new number the next time it checks, for example when you open a shop. This is the balance of your online patch. An offline patch keeps its own.</p>
+    </section>
+{{/jewels}}    <section id="ps4box" hidden>
+      <h2>Playing on a PS4</h2>
+      <p>The patch maker asks for your account file. Get it here.</p>
+      <p><button id="getfile">Get my account file</button> <button class="plain" id="newfile">Make a new one</button></p>
+      <p class="soft">Keep it safe: whoever has it, or a patch made with it, can play as you. If somebody else got it, make a new one. The old file and PS4 patches made with it then stop working.</p>
+    </section>
+    <section>
+      <h2>shadPS4 login</h2>
+      <p id="loginis"></p>
+      <form id="ownform"><label>Name <input type="text" id="ownname" maxlength="16" autocomplete="username" autocapitalize="none" spellcheck="false"></label>
+        <label>Password <input type="password" id="ownpassword" maxlength="100" autocomplete="new-password"></label><button>Save</button></form>
+      <p class="soft" style="margin-top:12px">Put both into shadPS4's user manager, under ShadNet. With them you are this same player there, with the same friends{{jewels}} and Happy Jewels{{/jewels}}. Use a password that you use nowhere else.</p>
+    </section>
+    <p style="margin-top:16px"><button class="plain" id="out">Sign out</button></p>
+  </div>
+</main>
+<script>
+/*SHA256*/
+const $ = id => document.getElementById(id);
+let token = null, account = null, timer = 0;
+const note = t => { $("note").textContent = t || ""; };
+async function api(what, body) {
+  let r, a;
+  try { r = await fetch("api/" + what, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); a = await r.json(); }
+  catch (e) { throw new Error("The server does not answer. Try again in a minute."); }
+  if (!r.ok) { const e = new Error(a.error || "That did not work."); e.status = r.status; throw e; }
+  return a;
+}
+async function signIn() {
+  const s = await api("start", { base: account.base });
+  const msg = join(unhex(account.key), utf8("webpag"), unhex(s.nonce), new Uint8Array(16), u64(account.base), u64(0));
+  token = (await api("signin", { base: account.base, nonce: s.nonce, proof: hex(sha256(msg)) })).token;
+  $("in").hidden = true; $("app").hidden = false; note("");
+  await refresh();
+}
+function signOut() {
+  localStorage.removeItem("hdOnline"); token = account = null; clearTimeout(timer);
+  $("in").hidden = false; $("app").hidden = true; $("file").value = $("password").value = $("ownpassword").value = "";
+}
+async function byName(what) {
+  try {
+    token = (await api(what, { name: $("name").value.trim(), password: $("password").value })).token; account = null; $("password").value = "";
+    $("in").hidden = true; $("app").hidden = false; note(what === "newlogin" ? "Your login is made. On shadPS4, put the same name and password into the user manager. On a PS4, get your account file below." : "");
+    await refresh();
+  } catch (e) { note(e.message); }
+}
+// a row of the friends list: who, and what can be done
+function person(list, text, on, buttons) {
+  const li = document.createElement("li"), t = document.createElement("span"), d = document.createElement("div");
+  t.textContent = text; if (on) t.className = "on";
+  for (const [name, title, run, plain, off] of buttons) {
+    const b = document.createElement("button"); b.textContent = name; b.setAttribute("aria-label", title); b.disabled = !!off; if (plain) b.className = "plain"; b.onclick = run; d.append(b);
+  }
+  li.append(t, d); list.append(li);
+}
+async function friend(what, who, said) {
+  try { const a = await api("friend", Object.assign({ token, do: what }, who)); note(said || (a.said === "friends" ? a.name + " and you are friends now." : a.name + " has been asked.")); await refresh(); return true; }
+  catch (e) { note(e.message); return false; }
+}
+{{jewels}}const player = i => i ? "Player " + (i + 1) + " on your console" : "You";
+function showJewels(all) {
+  const list = $("purses"), who = $("who"), was = who.value;
+  list.textContent = ""; who.textContent = "";
+  all.forEach(([id, n], i) => {
+    const li = document.createElement("li"), t = document.createElement("span"), b = document.createElement("b"), o = document.createElement("option");
+    t.textContent = player(i); b.textContent = n.toLocaleString("en"); li.append(t, b); list.append(li);
+    o.value = id; o.textContent = player(i); who.append(o);
+  });
+  if (all.some(p => p[0] === was)) who.value = was;
+  who.hidden = $("wholabel").hidden = all.length < 2;
+}
+function showPacks(packs) {
+  $("take").hidden = !packs.length;
+  if ($("packs").childElementCount === packs.length) return;
+  $("packs").textContent = "";
+  for (const n of packs) {
+    const b = document.createElement("button"); b.className = "plain"; b.textContent = n.toLocaleString("en"); b.setAttribute("aria-label", "Take " + n + " Happy Jewels");
+    b.onclick = async () => {
+      b.disabled = true;
+      try { showJewels((await api("jewels", { token, player: $("who").value || "0", pack: String(n) })).jewels); note(n + " Happy Jewels added."); }
+      catch (e) { note(e.message); }
+      b.disabled = false;
+    };
+    $("packs").append(b);
+  }
+}
+{{/jewels}}const places = l => l.players + " of " + l.slots + " players";
+async function refresh() {
+  clearTimeout(timer);
+  if (!token) return;
+  try {
+    const s = await api("state", { token });
+    $("me").textContent = s.name;
+    $("game").textContent = !s.inGame ? "Your game is not connected. Start Happy Dungeons with an online patch, then join here."
+      : s.lobby ? "Your game is in a lobby (" + places(s.lobby) + ")." : "Your game is connected.";
+    $("game").className = s.inGame ? "on" : "";
+    $("mine").hidden = !s.lobby; $("mycode").textContent = s.lobby ? s.lobby.code : "";
+{{jewels}}    if (document.activeElement !== $("who")) showJewels(s.jewels);
+    showPacks(s.packs);
+{{/jewels}}    const list = $("friends"); list.textContent = "";
+    for (const f of s.friends) {
+      person(list, f.name + (f.invited ? " has invited you" : "") + (f.lobby ? ": in a lobby, " + places(f.lobby) : f.online ? ": online" : ": offline"), f.online, [
+        ...(f.lobby ? [["Join", "Join " + f.name, () => go({ friend: f.id }), false, !f.lobby.free || !s.inGame]] : []),
+        ["Remove", "Remove " + f.name + " from your friends", () => { if (confirm("Remove " + f.name + " from your friends?")) friend("remove", { id: f.id }, f.name + " is removed."); }, true]]);
+    }
+    if (!s.friends.length) { const li = document.createElement("li"); li.className = "soft"; li.textContent = "No friends yet. Add one by name, or join with a lobby code."; list.append(li); }
+    for (const [box, buttons] of [
+      ["asking", p => [["Accept", "Accept " + p.name, () => friend("add", { id: p.id })], ["Decline", "Decline " + p.name, () => friend("remove", { id: p.id }, "Declined."), true],
+        ["Block", "Block " + p.name, () => friend("block", { id: p.id }, p.name + " is blocked."), true]]],
+      ["asked", p => [["Take back", "Take back the request to " + p.name, () => friend("remove", { id: p.id }, "Taken back."), true]]],
+      ["blocked", p => [["Unblock", "Unblock " + p.name, () => friend("unblock", { id: p.id }, p.name + " is no longer blocked."), true]]]]) {
+      $(box + "box").hidden = !s[box].length; $(box).textContent = "";
+      for (const p of s[box]) person($(box), p.name, false, buttons(p));
+    }
+    $("ps4box").hidden = !s.login || s.file === "website"; $("newfile").hidden = s.file !== "here";
+    $("loginis").textContent = s.login ? "Your login name is " + s.login + (s.shadPS4 ? ", and shadPS4 is signed in." : ".") + " You can change the name or the password here." : "You have none yet. Make one to play on shadPS4 as well.";
+    if (!$("ownname").value && document.activeElement !== $("ownname")) $("ownname").value = s.login || s.name;
+  } catch (e) {
+    if (e.status === 401 && !account) { signOut(); note(e.message); return; }
+    if (e.status === 401) { try { await signIn(); return; } catch (x) { signOut(); note(x.message); return; } }
+    note(e.message);
+  }
+  timer = setTimeout(refresh, 5000);
+}
+async function go(what) {
+  try { const a = await api("join", Object.assign({ token }, what)); note("Joining " + a.lobby + ". Look at your game."); }
+  catch (e) { note(e.message); }
+}
+$("codeform").onsubmit = e => { e.preventDefault(); const c = $("code").value.trim().toUpperCase(); if (c) go({ code: c }); else note("Enter the six characters of the lobby code."); };
+$("loginform").onsubmit = e => { e.preventDefault(); byName("login"); };
+$("newlogin").onclick = () => byName("newlogin");
+$("addform").onsubmit = async e => { e.preventDefault(); const name = $("friendname").value.trim(); if (!name) note("Enter your friend's name."); else if (await friend("add", { name })) $("friendname").value = ""; };
+$("ownform").onsubmit = async e => {
+  e.preventDefault();
+  try { await api("newlogin", { token, name: $("ownname").value.trim(), password: $("ownpassword").value }); $("ownpassword").value = ""; note("Saved. Put the same name and password into shadPS4's user manager."); await refresh(); }
+  catch (x) { note(x.message); }
+};
+async function accountFile(fresh) {
+  try {
+    const a = document.createElement("a"), url = URL.createObjectURL(new Blob([JSON.stringify((await api("accountfile", { token, new: fresh ? "yes" : "no" })).file, null, 1)], { type: "application/json" }));
+    a.href = url; a.download = "happydungeons_identity.json"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    note("Your account file is saved in your downloads. Choose it in the patch maker."); await refresh();
+  } catch (e) { note(e.message); }
+}
+$("getfile").onclick = () => accountFile(false);
+$("newfile").onclick = () => { if (confirm("Make a new account file? The old one and PS4 patches made with it stop working.")) accountFile(true); };
+$("out").onclick = () => { signOut(); note("Signed out."); };
+$("file").onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    const a = readAccount(await f.text());
+    account = { base: a.base, key: hex(accountKey(a.base, a.secret)) };
+    if ($("keep").checked) localStorage.setItem("hdOnline", JSON.stringify(account));
+    await signIn();
+  } catch (x) { note(x.message); e.target.value = ""; }
+};
+try { account = JSON.parse(localStorage.getItem("hdOnline")); } catch (e) { account = null; }
+if (account) signIn().catch(e => { note(e.message); if (e.status === 403) signOut(); });
+</script>
+</body>
+</html>

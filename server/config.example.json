@@ -1,0 +1,9 @@
+{
+ "listen": "0.0.0.0",
+ "port": 31500,
+ "publicAddress": "",
+ "webListen": "127.0.0.1",
+ "webPort": 31501,
+ "newLogins": true,
+ "freeJewels": false
+}

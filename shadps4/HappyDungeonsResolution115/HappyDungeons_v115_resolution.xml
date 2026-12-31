@@ -1,0 +1,215 @@
+<?xml version="1.0"?>
+<Patch>
+    <TitleID>
+        <ID>CUSA09120</ID>
+    </TitleID>
+    <Metadata Title="Happy Dungeons" Name="Lower resolution: 960 x 540" Author="Happy Dungeons Resurrected" Note="For weaker devices. Makes the game draw at 960 x 540 resolution, and enlarges it to 1920 x 1080. Less sharp, HUD and text too. Do not enable this with other patches that change game resolution." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x004452D1" Value="48B80000704400000744"/>
+            <Line Type="bytes" Address="0x00927673" Value="C74024C0030000"/>
+            <Line Type="bytes" Address="0x0092767A" Value="C740281C020000"/>
+            <Line Type="bytes" Address="0x021E3710" Value="0000000000000000C00300001C020000"/>
+            <Line Type="bytes" Address="0x021E3720" Value="0000000000000000C00300001C020000"/>
+            <Line Type="bytes" Address="0x021E3770" Value="0000000000000000C00300001C020000"/>
+            <Line Type="bytes" Address="0x021E3820" Value="0000000000000000C00300001C020000"/>
+            <Line Type="bytes" Address="0x02292460" Value="0000000000000000C00300001C020000"/>
+            <Line Type="bytes" Address="0x02292C60" Value="00007044000007440000704400000744"/>
+            <Line Type="bytes" Address="0x01C11480" Value="48B81C020000C0030000"/>
+            <Line Type="bytes" Address="0x00924233" Value="69C9C0030000"/>
+            <Line Type="bytes" Address="0x00924253" Value="697410041C020000"/>
+            <Line Type="bytes" Address="0x0092425B" Value="6944100C1C020000"/>
+            <Line Type="bytes" Address="0x0092429C" Value="8975C4488D75C069FFC0030000"/>
+            <Line Type="bytes" Address="0x021A95E8" Value="0000704200000742"/>
+            <Line Type="bytes" Address="0x00400CF8" Value="488D05596EDA01"/>
+            <Line Type="bytes" Address="0x00447220" Value="488B7B0848C1E708807F0431753B8B4730488D350848FDFF3D6A000104740E488D356A48FDFF3D6A000504751C4883C71C6A1A59F3A5B8000080BFB103F3AB90909090909090909090"/>
+            <Line Type="bytes" Address="0x0041BA40" Value="6BC4148100030A7E7E0492BE700F8CBFC108084AFF03FCBE00000100FF0AA87D080400000E0088BF140A024A80020224010902221102047E8002067E000304F001020000700F8CBF830A0E34000034D907020000FF0A0A4A00040000EFFF82BF1204FEBE8108084A"/>
+            <Line Type="bytes" Address="0x0041BAB0" Value="6BC4148101030C7E7E0492BE700F8CBFC100004AFF03FCBE00000100FF0CA87D080400000E0088BF1002047E140C064A80060624030106228002087E000304F002040000700F8CBF830C0434000034D902040000FF0C0C4A00040000EFFF82BF1204FEBE8100004A"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Higher resolution: 1920 x 1080" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 1920 x 1080. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x004452D1" Value="48B80000F04400008744"/>
+            <Line Type="bytes" Address="0x00927673" Value="C7402480070000"/>
+            <Line Type="bytes" Address="0x0092767A" Value="C7402838040000"/>
+            <Line Type="bytes" Address="0x021E3710" Value="00000000000000008007000038040000"/>
+            <Line Type="bytes" Address="0x021E3720" Value="00000000000000008007000038040000"/>
+            <Line Type="bytes" Address="0x021E3770" Value="00000000000000008007000038040000"/>
+            <Line Type="bytes" Address="0x021E3820" Value="00000000000000008007000038040000"/>
+            <Line Type="bytes" Address="0x02292460" Value="00000000000000008007000038040000"/>
+            <Line Type="bytes" Address="0x02292C60" Value="0000F044000087440000F04400008744"/>
+            <Line Type="bytes" Address="0x01C11480" Value="48B83804000080070000"/>
+            <Line Type="bytes" Address="0x00924233" Value="69C980070000"/>
+            <Line Type="bytes" Address="0x00924253" Value="6974100438040000"/>
+            <Line Type="bytes" Address="0x0092425B" Value="6944100C38040000"/>
+            <Line Type="bytes" Address="0x0092429C" Value="8975C4488D75C069FF80070000"/>
+            <Line Type="bytes" Address="0x021A95E8" Value="0000F04200008742"/>
+            <Line Type="bytes" Address="0x00400CF8" Value="488D05596EDA01"/>
+            <Line Type="bytes" Address="0x00447220" Value="817B18800200007507C74318C0030000817B1C680100007507C7431C1C020000"/>
+            <Line Type="bytes" Address="0x00447240" Value="90EB26"/>
+            <Line Type="bytes" Address="0x0042025B" Value="4181FEC0030000"/>
+            <Line Type="bytes" Address="0x00420332" Value="4181FD1C020000"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Higher resolution: 2560 x 1440" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 2560 x 1440. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 512 in the shadPS4 settings of this game." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x004452D1" Value="48B8000020450000B444"/>
+            <Line Type="bytes" Address="0x00927673" Value="C74024000A0000"/>
+            <Line Type="bytes" Address="0x0092767A" Value="C74028A0050000"/>
+            <Line Type="bytes" Address="0x021E3710" Value="0000000000000000000A0000A0050000"/>
+            <Line Type="bytes" Address="0x021E3720" Value="0000000000000000000A0000A0050000"/>
+            <Line Type="bytes" Address="0x021E3770" Value="0000000000000000000A0000A0050000"/>
+            <Line Type="bytes" Address="0x021E3820" Value="0000000000000000000A0000A0050000"/>
+            <Line Type="bytes" Address="0x02292460" Value="0000000000000000000A0000A0050000"/>
+            <Line Type="bytes" Address="0x02292C60" Value="000020450000B444000020450000B444"/>
+            <Line Type="bytes" Address="0x01C11480" Value="48B8A0050000000A0000"/>
+            <Line Type="bytes" Address="0x00924233" Value="69C9000A0000"/>
+            <Line Type="bytes" Address="0x00924253" Value="69741004A0050000"/>
+            <Line Type="bytes" Address="0x0092425B" Value="6944100CA0050000"/>
+            <Line Type="bytes" Address="0x0092429C" Value="8975C4488D75C069FF000A0000"/>
+            <Line Type="bytes" Address="0x021A95E8" Value="000020430000B442"/>
+            <Line Type="bytes" Address="0x00400CF8" Value="488D05596EDA01"/>
+            <Line Type="bytes" Address="0x00447220" Value="488B7B0848C1E708807F0431753B8B4730488D350848FDFF3D6A000104740E488D356A48FDFF3D6A000504751C4883C71C6A1A59F3A5B8000080BFB103F3AB90909090909090909090"/>
+            <Line Type="bytes" Address="0x0041BA40" Value="6BC4148100030A7E7E0492BE700F8CBFC108084AFF03FCBE00000100FF0AA87D080400000E0088BF140A024A80020224010902221102047E8002067E000304F001020000700F8CBF830A0E34000034D907020000FF0A0A4A00040000EFFF82BF1204FEBE8108084A"/>
+            <Line Type="bytes" Address="0x0041BAB0" Value="6BC4148101030C7E7E0492BE700F8CBFC100004AFF03FCBE00000100FF0CA87D080400000E0088BF1002047E140C064A80060624030106228002087E000304F002040000700F8CBF830C0434000034D902040000FF0C0C4A00040000EFFF82BF1204FEBE8100004A"/>
+            <Line Type="bytes" Address="0x004450D2" Value="48B8000A0000A0050000"/>
+            <Line Type="bytes" Address="0x00445179" Value="48B8000A0000A0050000"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Higher resolution: 3440 x 1440" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 3440 x 1440. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 512 in the shadPS4 settings of this game. HUD and menus stay in the middle." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x004452D1" Value="48B8000057450000B444"/>
+            <Line Type="bytes" Address="0x00927673" Value="C74024700D0000"/>
+            <Line Type="bytes" Address="0x0092767A" Value="C74028A0050000"/>
+            <Line Type="bytes" Address="0x021E3710" Value="0000000000000000700D0000A0050000"/>
+            <Line Type="bytes" Address="0x021E3720" Value="0000000000000000700D0000A0050000"/>
+            <Line Type="bytes" Address="0x021E3820" Value="0000000000000000700D0000A0050000"/>
+            <Line Type="bytes" Address="0x02292460" Value="0000000000000000700D0000A0050000"/>
+            <Line Type="bytes" Address="0x02292C60" Value="000057450000B444000057450000B444"/>
+            <Line Type="bytes" Address="0x01C11480" Value="48B8A0050000700D0000"/>
+            <Line Type="bytes" Address="0x00924233" Value="69C9700D0000"/>
+            <Line Type="bytes" Address="0x00924253" Value="69741004A0050000"/>
+            <Line Type="bytes" Address="0x0092425B" Value="6944100CA0050000"/>
+            <Line Type="bytes" Address="0x0092429C" Value="8975C4488D75C069FF700D0000"/>
+            <Line Type="bytes" Address="0x021A95E8" Value="000057430000B442"/>
+            <Line Type="bytes" Address="0x00400CF8" Value="488D05596EDA01"/>
+            <Line Type="bytes" Address="0x021E367C" Value="8EE31840"/>
+            <Line Type="bytes" Address="0x021E3770" Value="B801000000000000000A0000A0050000"/>
+            <Line Type="bytes" Address="0x006CC2AD" Value="C5F81000C5F8590567F8D4FF488D0D706BB1034C89E3C5F8114590C5FC104010C5FC1145A0C5F8104030C5F81145C06690"/>
+            <Line Type="bytes" Address="0x0041BB20" Value="0000AC3F0000803F0000803F0000803F"/>
+            <Line Type="bytes" Address="0x00423877" Value="E8D482FFFF90909090909090"/>
+            <Line Type="bytes" Address="0x0041BB30" Value="0CFA023E0000000000000000000000000000803F0000803FFA823E3F0000803FC5F058C04183FC047420C4E37904D0AAC5E85915C8FFFFFFC5F85905D0FFFFFFC5F858C2C4E37908C000C5F8118130010000C3"/>
+            <Line Type="bytes" Address="0x00447220" Value="488B7B0848C1E708807F0431753B8B4730488D350848FDFF3D6A000104740E488D356A48FDFF3D6A000504751C4883C71C6A1A59F3A5B8000080BFB103F3AB90909090909090909090"/>
+            <Line Type="bytes" Address="0x0041BA40" Value="6BC4148100030A7E7E0492BE700F8CBFC108084AFF03FCBE00000100FF0AA87D080400000E0088BF140A024A80020224010902221102047E8002067E000304F001020000700F8CBF830A0E34000034D907020000FF0A0A4A00040000EFFF82BF1204FEBE8108084A"/>
+            <Line Type="bytes" Address="0x0041BAB0" Value="6BC4148101030C7E7E0492BE700F8CBFC100004AFF03FCBE00000100FF0CA87D080400000E0088BF1002047E140C064A80060624030106228002087E000304F002040000700F8CBF830C0434000034D902040000FF0C0C4A00040000EFFF82BF1204FEBE8100004A"/>
+            <Line Type="bytes" Address="0x004450D2" Value="48B8700D0000A0050000"/>
+            <Line Type="bytes" Address="0x00445179" Value="48B8700D0000A0050000"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Higher resolution: 3440 x 1440 Stretchy" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 3440 x 1440. Menus and HUD are stretched out. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 512 in the shadPS4 settings of this game." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x004452D1" Value="48B8000057450000B444"/>
+            <Line Type="bytes" Address="0x00927673" Value="C74024700D0000"/>
+            <Line Type="bytes" Address="0x0092767A" Value="C74028A0050000"/>
+            <Line Type="bytes" Address="0x021E3710" Value="0000000000000000700D0000A0050000"/>
+            <Line Type="bytes" Address="0x021E3720" Value="0000000000000000700D0000A0050000"/>
+            <Line Type="bytes" Address="0x021E3820" Value="0000000000000000700D0000A0050000"/>
+            <Line Type="bytes" Address="0x02292460" Value="0000000000000000700D0000A0050000"/>
+            <Line Type="bytes" Address="0x02292C60" Value="000057450000B444000057450000B444"/>
+            <Line Type="bytes" Address="0x01C11480" Value="48B8A0050000700D0000"/>
+            <Line Type="bytes" Address="0x00924233" Value="69C9700D0000"/>
+            <Line Type="bytes" Address="0x00924253" Value="69741004A0050000"/>
+            <Line Type="bytes" Address="0x0092425B" Value="6944100CA0050000"/>
+            <Line Type="bytes" Address="0x0092429C" Value="8975C4488D75C069FF700D0000"/>
+            <Line Type="bytes" Address="0x021A95E8" Value="000057430000B442"/>
+            <Line Type="bytes" Address="0x00400CF8" Value="488D05596EDA01"/>
+            <Line Type="bytes" Address="0x021E367C" Value="8EE31840"/>
+            <Line Type="bytes" Address="0x021E3770" Value="B801000000000000000A0000A0050000"/>
+            <Line Type="bytes" Address="0x006CC2AD" Value="C5F81000C5F8590567F8D4FF488D0D706BB1034C89E3C5F8114590C5FC104010C5FC1145A0C5F8104030C5F81145C06690"/>
+            <Line Type="bytes" Address="0x0041BB20" Value="0000AC3F0000803F0000803F0000803F"/>
+            <Line Type="bytes" Address="0x009242C9" Value="E86678AFFF909090"/>
+            <Line Type="bytes" Address="0x009242D6" Value="E89A78AFFF909090"/>
+            <Line Type="bytes" Address="0x01C7A406" Value="E884177AFE"/>
+            <Line Type="bytes" Address="0x01C7A626" Value="E871157AFE90"/>
+            <Line Type="bytes" Address="0x01C7A27D" Value="E828197AFE9090"/>
+            <Line Type="bytes" Address="0x0041BB30" Value="398EE33F8945CC803D4A42D2050074306945C8000A000031D2B9700D0000F7F105B80100008945C86945C0000A000031D2B9700D0000F7F105B80100008945C0E96B138001803D0C42D20500C5FA100DF87ADC017408C5FA100DA2FFFFFFC3C605F241D20501C5FA1145F4C34889FB8B7B10C605DF41D20500C34889FB4883C010C605D041D20500C3"/>
+            <Line Type="bytes" Address="0x00447220" Value="488B7B0848C1E708807F0431753B8B4730488D350848FDFF3D6A000104740E488D356A48FDFF3D6A000504751C4883C71C6A1A59F3A5B8000080BFB103F3AB90909090909090909090"/>
+            <Line Type="bytes" Address="0x0041BA40" Value="6BC4148100030A7E7E0492BE700F8CBFC108084AFF03FCBE00000100FF0AA87D080400000E0088BF140A024A80020224010902221102047E8002067E000304F001020000700F8CBF830A0E34000034D907020000FF0A0A4A00040000EFFF82BF1204FEBE8108084A"/>
+            <Line Type="bytes" Address="0x0041BAB0" Value="6BC4148101030C7E7E0492BE700F8CBFC100004AFF03FCBE00000100FF0CA87D080400000E0088BF1002047E140C064A80060624030106228002087E000304F002040000700F8CBF830C0434000034D902040000FF0C0C4A00040000EFFF82BF1204FEBE8100004A"/>
+            <Line Type="bytes" Address="0x004450D2" Value="48B8700D0000A0050000"/>
+            <Line Type="bytes" Address="0x00445179" Value="48B8700D0000A0050000"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Higher resolution: 3840 x 2160" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 3840 x 2160. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 512 in the shadPS4 settings of this game." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x004452D1" Value="48B80000704500000745"/>
+            <Line Type="bytes" Address="0x00927673" Value="C74024000F0000"/>
+            <Line Type="bytes" Address="0x0092767A" Value="C7402870080000"/>
+            <Line Type="bytes" Address="0x021E3710" Value="0000000000000000000F000070080000"/>
+            <Line Type="bytes" Address="0x021E3720" Value="0000000000000000000F000070080000"/>
+            <Line Type="bytes" Address="0x021E3770" Value="0000000000000000000F000070080000"/>
+            <Line Type="bytes" Address="0x021E3820" Value="0000000000000000000F000070080000"/>
+            <Line Type="bytes" Address="0x02292460" Value="0000000000000000000F000070080000"/>
+            <Line Type="bytes" Address="0x02292C60" Value="00007045000007450000704500000745"/>
+            <Line Type="bytes" Address="0x01C11480" Value="48B870080000000F0000"/>
+            <Line Type="bytes" Address="0x00924233" Value="69C9000F0000"/>
+            <Line Type="bytes" Address="0x00924253" Value="6974100470080000"/>
+            <Line Type="bytes" Address="0x0092425B" Value="6944100C70080000"/>
+            <Line Type="bytes" Address="0x0092429C" Value="8975C4488D75C069FF000F0000"/>
+            <Line Type="bytes" Address="0x021A95E8" Value="0000704300000743"/>
+            <Line Type="bytes" Address="0x00400CF8" Value="488D05596EDA01"/>
+            <Line Type="bytes" Address="0x00447220" Value="488B7B0848C1E708807F0431753B8B4730488D350848FDFF3D6A000104740E488D356A48FDFF3D6A000504751C4883C71C6A1A59F3A5B8000080BFB103F3AB90909090909090909090"/>
+            <Line Type="bytes" Address="0x0041BA40" Value="6BC4148100030A7E7E0492BE700F8CBFC108084AFF03FCBE00000100FF0AA87D080400000E0088BF140A024A80020224010902221102047E8002067E000304F001020000700F8CBF830A0E34000034D907020000FF0A0A4A00040000EFFF82BF1204FEBE8108084A"/>
+            <Line Type="bytes" Address="0x0041BAB0" Value="6BC4148101030C7E7E0492BE700F8CBFC100004AFF03FCBE00000100FF0CA87D080400000E0088BF1002047E140C064A80060624030106228002087E000304F002040000700F8CBF830C0434000034D902040000FF0C0C4A00040000EFFF82BF1204FEBE8100004A"/>
+            <Line Type="bytes" Address="0x004450D2" Value="48B8000F000070080000"/>
+            <Line Type="bytes" Address="0x00445179" Value="48B8000F000070080000"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="More graphics memory: 512 MB" Author="Happy Dungeons Resurrected" Note="Set Additional DMem Allocation to 512 in the shadPS4 settings of this game, otherwise it crashes at boot." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x021A7B88" Value="0000C0C500000000"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Sharper textures at an angle" Author="Happy Dungeons Resurrected" Note="Floors, walls and other surfaces seen at an angle stay sharp further away (16x anisotropic filter). Works at any resolution and with every other part. Incurs a performance impact." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x004CA9C7" Value="C785B8FEFFFF08000000"/>
+            <Line Type="bytes" Address="0x004CAA8B" Value="C78528FFFFFF08000000"/>
+            <Line Type="bytes" Address="0x004CAAE3" Value="C78560FFFFFF08000000"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Sharper 3D models in menus: 2x" Author="Happy Dungeons Resurrected" Note="Player, Minions, NPCs and items displayed as a 3D model inside a menu are drawn with 2 times the resolution. Good for up to 1440p. Works at any resolution. Incurs a performance impact. Do not enable this with other patches that change menu 3D model sharpness." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x0229A020" Value="000000440000004400008044000000440000804400008044"/>
+            <Line Type="bytes" Address="0x00406BC2" Value="8DB318F9FFFF81FEC003000077066BD2026BC9024157415341524151488BBD98F2FFFF4189C1E8134F0B00EB419090909090909090909090"/>
+            <Line Type="bytes" Address="0x00406F07" Value="8DB348FFFFFF83FE6077066BD2026BC902504153504152488BBD98F2FFFFE8564C0B004883C420EB20"/>
+            <Line Type="bytes" Address="0x0092EA09" Value="81F900040000"/>
+            <Line Type="bytes" Address="0x0092EA1B" Value="81FA00040000"/>
+            <Line Type="bytes" Address="0x0092F84A" Value="3D00040000"/>
+            <Line Type="bytes" Address="0x0092FE58" Value="3D00040000"/>
+            <Line Type="bytes" Address="0x00930A87" Value="3D00040000"/>
+            <Line Type="bytes" Address="0x00930CFF" Value="4881F900040000"/>
+            <Line Type="bytes" Address="0x00930D09" Value="3D00040000"/>
+            <Line Type="bytes" Address="0x0092F7F2" Value="48BE0000000000040000"/>
+            <Line Type="bytes" Address="0x0092FE19" Value="48BE0000000000040000"/>
+            <Line Type="bytes" Address="0x00930A27" Value="48BA0000000000040000"/>
+            <Line Type="bytes" Address="0x00446EAD" Value="488B7B0848C1E708837F0476753881BFA8000000FF02267E752C488D35150000006A0A590FB6440EFF8A148780E23F001487E2F0EB1013161A254247526A6F7A909090909090"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Sharper 3D models in menus: 3x" Author="Happy Dungeons Resurrected" Note="Player, Minions, NPCs and items displayed as a 3D model inside a menu are drawn with 3 times the resolution. Good for 4K. Works at any resolution. Incurs a performance impact. Do not enable this with other patches that change menu 3D model sharpness." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+        <PatchList>
+            <Line Type="bytes" Address="0x0229A020" Value="00004044000040440000C044000040440000C0440000C044"/>
+            <Line Type="bytes" Address="0x00406BC2" Value="8DB318F9FFFF81FEC003000077066BD2036BC9034157415341524151488BBD98F2FFFF4189C1E8134F0B00EB419090909090909090909090"/>
+            <Line Type="bytes" Address="0x00406F07" Value="8DB348FFFFFF83FE6077066BD2036BC903504153504152488BBD98F2FFFFE8564C0B004883C420EB20"/>
+            <Line Type="bytes" Address="0x0092EA09" Value="81F900060000"/>
+            <Line Type="bytes" Address="0x0092EA1B" Value="81FA00060000"/>
+            <Line Type="bytes" Address="0x0092F84A" Value="3D00060000"/>
+            <Line Type="bytes" Address="0x0092FE58" Value="3D00060000"/>
+            <Line Type="bytes" Address="0x00930A87" Value="3D00060000"/>
+            <Line Type="bytes" Address="0x00930CFF" Value="4881F900060000"/>
+            <Line Type="bytes" Address="0x00930D09" Value="3D00060000"/>
+            <Line Type="bytes" Address="0x0092F7F2" Value="48BE0000000000060000"/>
+            <Line Type="bytes" Address="0x0092FE19" Value="48BE0000000000060000"/>
+            <Line Type="bytes" Address="0x00930A27" Value="48BA0000000000060000"/>
+            <Line Type="bytes" Address="0x00446EAD" Value="488B7B0848C1E708837F0476753881BFA8000000FF02267E752C488D35170000006A0A590FB6440EFF8A148780E23F00D2001487E2EEEB0E13161A254247526A6F7A90909090"/>
+        </PatchList>
+    </Metadata>
+</Patch>

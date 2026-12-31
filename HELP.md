@@ -1,0 +1,42 @@
+# Help
+
+**The game says that the service has ended.**
+The patch is not active. Check the game version (01.15), the folder, and that the parts are switched on. If there is a folder named `user` beside shadPS4, use the `patches` folder in there.
+
+**Crashes or strange faults after changing patches.**
+Remove all other folders whose names begin with `HappyDungeons`, and never switch on "Play Offline" and "Play Online" together.
+
+**It does not start, or crashes while loading, at a high resolution.**
+Switch on "More graphics memory" and set Additional DMem Allocation to 512 in shadPS4's settings of the game. Or choose a smaller size.
+
+**It is too slow.**
+Lower `vblank_frequency`, go back to the original resolution, or try the lighter graphics.
+
+**It still shows 30 fps.**
+Switch on "High FPS Patch" and set `vblank_frequency` above 60. A PS4 always shows 30.
+
+## Online
+
+**A network error when opening a lobby.**
+The server has to be on before you start the game. Check both server addresses in shadPS4, and the name and password in its user manager.
+
+**You are always alone in your lobby.**
+You and your friend need the same patch version and the same events. Both go back to the title screen once.
+
+**Two people play in one home.**
+Give each PC a different P2P Port in shadPS4's network settings.
+
+## Saves
+
+**Where are they?**
+Offline: on your device, in files that begin with `hds_`. shadPS4 keeps them in `user/download/CUSA09120`, a PS4 in `/data`. Online: on the server, with a copy on your device.
+
+**My old save is not there online.**
+Everybody begins with a new save on a server. Your offline save is unchanged and comes back with the offline patch.
+
+**I played while the server was off.**
+Your progress is sent when the server is back. If you also played on another device, the newer save counts and the server keeps the other as a backup.
+
+## Reporting a problem
+
+Say whether you play on shadPS4 (which version) or a PS4, which parts are on, and what happened. **Never share** your account file, shadPS4's `users.json` or a PS4 online patch: they hold your sign-in.

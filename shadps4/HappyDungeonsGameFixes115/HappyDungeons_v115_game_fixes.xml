@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<Patch>
+    <TitleID>
+        <ID>CUSA09120</ID>
+    </TitleID>
+    <Metadata Title="Happy Dungeons" Name="Bomb Fuse Fix" Author="Happy Dungeons Resurrected" Note="In the ring of bombs that the Goblin Mage boss casts, fixes an original game bug where the fuse fire was detached from said bombs." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="true">
+        <PatchList>
+            <Line Type="bytes" Address="0x01A11880" Value="4283BCA0140100000075174585E4751081B8D400000053010000750485E4EB0239E4C3"/>
+            <Line Type="bytes" Address="0x004DAE5F" Value="E81C6A53010F1F4000"/>
+        </PatchList>
+    </Metadata>
+    <Metadata Title="Happy Dungeons" Name="shadPS4: Disable light-based emulator crashes" Author="Happy Dungeons Resurrected" Note="Disables some lights that cause shadPS4 to crash. This patch will be removed once the fix in the emulator is applied." PatchVer="0.3" AppVer="01.15" AppElf="eboot.bin" isEnabled="true">
+        <PatchList>
+            <Line Type="bytes" Address="0x004102C0" Value="C39090"/>
+        </PatchList>
+    </Metadata>
+</Patch>

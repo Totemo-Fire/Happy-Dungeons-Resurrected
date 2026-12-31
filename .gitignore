@@ -1,0 +1,14 @@
+# what the builder makes: a PS4 online patch holds the key of an account
+builder/made/
+__pycache__/
+
+# what a running server keeps: logins, saves, and event files that belong to the publisher
+server/*.json
+server/*.tmp
+!server/config.example.json
+server/saves/
+server/events/
+
+# account files
+happydungeons_identity*.json
+winDurango*.json
