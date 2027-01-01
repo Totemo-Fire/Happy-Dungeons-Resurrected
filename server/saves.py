@@ -64,6 +64,14 @@ class Saves:
             self.log("the save %s_%d cannot be read (%s): put back a backup of this file" % (base, guest, type(error).__name__))
             return None
 
+    def has(self, base, guest=0):
+        """is there a file of this player? Cheap: the friends page asks every few seconds"""
+        return os.path.exists(self.path(base, guest))
+
+    def guests(self, base):
+        found = (re.fullmatch(base + r"_([0-9]+)\.json", n) for n in os.listdir(self.folder))
+        return sorted(int(m[1]) for m in found if m)
+
     def store(self, path, rev, when, places):
         write(path, {"rev": rev, "time": when, "places": [p.decode("latin-1") for p in places]})
 
@@ -107,6 +115,20 @@ class Saves:
         except OSError as error:
             self.log("a save could not be written: %s" % type(error).__name__)
             return NOT_NOW, 0
+
+    def replace(self, base, guest, places, when):
+        """another save, last changed at this time, counts from now on; the one that was here becomes a backup. False = nothing has changed"""
+        have = self.read(base, guest)
+        if have is None:
+            return False
+        mine, then, old = have
+        try:
+            self.back_up(base, guest, mine, then, old)
+            self.store(self.path(base, guest), mine + 1, when, places)
+            return True
+        except OSError as error:
+            self.log("a save could not be written: %s" % type(error).__name__)
+            return False
 
 
 def crc(data):

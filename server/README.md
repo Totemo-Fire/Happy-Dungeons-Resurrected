@@ -63,13 +63,13 @@ All are optional.
 | `freeJewels` | `false` | `true`: free Happy Jewels on the friends page |
 | `logins`, `jewels` | `shadps4_logins.json`, `happy_jewels.json` | the server's own files |
 | `saves`, `events` | `saves`, `events` | folders for saves and events |
-| `accounts`, `friends` | `accounts.json`, `friends.json` | players and friends of a HappyDungeons-PS4 server, only read |
+| `accounts`, `friends` | `accounts.json`, `friends.json` | players and friends of a HappyDungeons-PS4 server. These two files are only read |
 
 **Back up** `shadps4_logins.json`, `happy_jewels.json` and the folder `saves`, and never publish them.
 
 ## The PC version (Xbox build with WinDurango)
 
-It needs another server: `experimentalserver.py` in [dependencies](../dependencies/HappyDungeons-PS4/README.md). Both can run side by side. To share accounts, let `accounts` and `friends` point to `_players.json` and `friends.json` in that server's `data` folder.
+It needs another server: `experimentalserver.py` in [dependencies](../dependencies/HappyDungeons-PS4/README.md). Both can run side by side. To share accounts, let `accounts` and `friends` point to `_players.json` and `friends.json` in that server's `data` folder. The saves lie in the same folder. A player can switch on "Keep my saves the same" on the friends page, and then this server also **writes** that player's saves there, so it needs the right to do so. Who has done so is kept in `saves/links.json`. When both sides have changed, the newer save counts and the other one becomes a backup (`.old.json` in `saves`).
 
 ## For developers
 

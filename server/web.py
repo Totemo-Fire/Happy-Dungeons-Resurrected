@@ -13,6 +13,7 @@ import secrets
 import time
 
 import jewels
+import sync_with_windurango
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SESSION_HOURS, MAX_SESSIONS, MAX_NONCES = 12, 5000, 2000
@@ -114,6 +115,8 @@ class Web:
                 return "409 Conflict", {"error": "You have an account file already: the one you got on the website."}
             made = self.net.store.account_file(base, q.get("new") == "yes")
             return ("200 OK", {"file": made}) if made else ("409 Conflict", {"error": "That did not work. Try again in a minute."})
+        if what == "pcsave":
+            return self.pc_save(base, q)
         if what == "jewels" and self.s.config["freeJewels"]:
             return self.take_jewels(base, q)
         return "404 Not Found", {"error": "Not here."}
@@ -205,7 +208,24 @@ class Web:
         return {"name": s.name(base), "login": s.all["logins"].get(base, {}).get("name"), "shadPS4": base in self.net.sessions,
                 "file": "website" if base in self.s.accounts.players else "here" if base in s.all["files"] else "",
                 "asking": people(s.asking(base)), "asked": people(s.asked_by(base)), "blocked": people(s.blocks_of(base)), "inGame": bool(me), "lobby": mine,
+                **self.s.sync.state(base), "saveHere": self.s.saves.has(base),
                 "friends": friends, **({"jewels": list(self.s.jewels.purses(base).items()), "packs": jewels.PACKS} if self.s.config["freeJewels"] else {})}
+
+    async def pc_save(self, base, q):
+        """keep a player's save in step with the WinDurango server, or stop it. player: "0" = the account's own, others as in the list; user: who that is on the PC, 1 to 4"""
+        player, user = q.get("player", "0"), q.get("user", "1")
+        if not re.fullmatch("[0-9]{1,10}", player) or not re.fullmatch("[1-4]", user) or q.get("do") not in ("on", "off"):
+            return "400 Bad Request", {"error": "That request is broken."}
+        if q["do"] == "on" and base in self.s.players:             # a running game would write its own save over it
+            return "409 Conflict", {"error": "Close Happy Dungeons on your PS4 or in shadPS4 first."}
+        try:
+            if q["do"] == "on":
+                await self.s.sync.link(base, int(player), int(user), q.get("keep", ""))
+            else:
+                await self.s.sync.unlink(base, int(player))
+        except sync_with_windurango.No as why:
+            return "409 Conflict", {"error": str(why)}
+        return "200 OK", {}
 
     def take_jewels(self, base, q):
         """a Happy Jewel pack, free: the PlayStation Store that sold them is gone"""

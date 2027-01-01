@@ -18,8 +18,8 @@ button.plain { background: none; color: var(--ink); border: 1px solid var(--line
 :focus-visible { outline: 3px solid var(--go); outline-offset: 2px; }
 input[type=text], input[type=password] { font: inherit; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); width: 11em; } #code { width: 9.5em; text-transform: uppercase; letter-spacing: .12em; }
 {{jewels}}#packs { display: flex; flex-wrap: wrap; gap: 8px; } #packs button { min-width: 5.2em; }
-select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
-{{/jewels}}input[type=file] { font: inherit; max-width: 100%; }
+{{/jewels}}select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--ink); }
+input[type=file] { font: inherit; max-width: 100%; }
 ul { list-style: none; margin: 0; padding: 0; } li { display: flex; gap: 12px; align-items: center; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--line); }
 li > div { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; } h3 { font-size: 1rem; margin: 16px 0 4px; }
 li:first-child { border-top: 0; } .on { color: var(--ok); } .code { font-size: 1.6rem; letter-spacing: .14em; font-weight: 700; }
@@ -78,7 +78,23 @@ form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } label { di
       </div>
       <p class="soft">The game shows the new number the next time it checks, for example when you open a shop. This is the balance of your online patch. An offline patch keeps its own.</p>
     </section>
-{{/jewels}}    <section id="ps4box" hidden>
+{{/jewels}}    <section id="pcbox" hidden>
+      <h2>Your save on PC and PS4</h2>
+      <div id="pcready">
+        <p>Play on PC and go on here, or the other way round.</p>
+        <p id="pcone"><button id="pcon">Keep my saves the same</button></p>
+        <div id="pctwo" hidden><p>Which save do you want to keep? It replaces the other one.</p>
+          <p><button id="pckeep">PC</button> <button id="herekeep">PS4 or shadPS4</button></p></div>
+      </div>
+      <div id="pcison" hidden>
+        <p class="on">Your saves are kept the same.</p>
+        <p id="pcproblem" hidden></p>
+        <div id="pcmore" hidden><h3>Further players</h3><ul id="pcplayers"></ul></div>
+        <p style="margin-top:12px"><button class="plain" id="pcoff">Stop</button></p>
+      </div>
+      <p class="soft">Close the game on one side before you start it on the other.</p>
+    </section>
+    <section id="ps4box" hidden>
       <h2>Playing on a PS4</h2>
       <p>The patch maker asks for your account file. Get it here.</p>
       <p><button id="getfile">Get my account file</button> <button class="plain" id="newfile">Make a new one</button></p>
@@ -192,6 +208,7 @@ async function refresh() {
       $(box + "box").hidden = !s[box].length; $(box).textContent = "";
       for (const p of s[box]) person($(box), p.name, false, buttons(p));
     }
+    showPc(s);
     $("ps4box").hidden = !s.login || s.file === "website"; $("newfile").hidden = s.file !== "here";
     $("loginis").textContent = s.login ? "Your login name is " + s.login + (s.shadPS4 ? ", and shadPS4 is signed in." : ".") + " You can change the name or the password here." : "You have none yet. Make one to play on shadPS4 as well.";
     if (!$("ownname").value && document.activeElement !== $("ownname")) $("ownname").value = s.login || s.name;
@@ -224,6 +241,45 @@ async function accountFile(fresh) {
 }
 $("getfile").onclick = () => accountFile(false);
 $("newfile").onclick = () => { if (confirm("Make a new account file? The old one and PS4 patches made with it stop working.")) accountFile(true); };
+async function pc(what, said) {
+  const all = $("pcbox").querySelectorAll("button, select");
+  all.forEach(b => b.disabled = true);
+  try { await api("pcsave", Object.assign({ token }, what)); await refresh(); note(said); }
+  catch (e) { await refresh(); note(e.message); }
+  all.forEach(b => b.disabled = false);
+}
+const same = "Your saves are the same now. Go to the title screen, and the game loads yours.";
+$("pcon").onclick = () => pc({ do: "on" }, same);
+$("pckeep").onclick = () => pc({ do: "on", keep: "pc" }, same);
+$("herekeep").onclick = () => pc({ do: "on", keep: "here" }, same);
+$("pcoff").onclick = () => { if (confirm("Stop keeping your saves the same?")) pc({ do: "off" }, "Your saves are separate now."); };
+function showPc(s) {
+  $("pcbox").hidden = !s.pcSave; $("pcready").hidden = s.pcSave !== "ready"; $("pcison").hidden = s.pcSave !== "on";
+  const two = s.saveHere && (s.pcThere || []).includes(1);
+  $("pcone").hidden = two; $("pctwo").hidden = !two;
+  $("pcproblem").hidden = !s.pcProblem; $("pcproblem").textContent = s.pcProblem || "";
+  const list = $("pcplayers"), players = s.pcPlayers || [];
+  $("pcmore").hidden = !players.length;
+  if (list.contains(document.activeElement)) return;          // somebody is choosing just now
+  list.textContent = "";
+  players.forEach((p, i) => {
+    const li = document.createElement("li"), t = document.createElement("label"), c = document.createElement("select"), name = "Player " + (i + 2);
+    t.textContent = name; t.htmlFor = c.id = "pcplayer" + i; li.append(t, c); list.append(li);
+    for (const u of [0, 2, 3, 4]) {
+      if (u && u !== p.user && players.some(o => o.user === u)) continue;
+      const o = document.createElement("option"); o.value = u; o.textContent = u ? "PC player (" + u + ")" + (s.pcThere.includes(u) ? "" : ", no save") : "Not on PC"; o.selected = u === p.user; c.append(o);
+    }
+    c.onchange = async () => {
+      const u = Number(c.value), both = p.save && s.pcThere.includes(u); let keep = "";
+      if (u && both) {
+        if (!confirm("Replace " + name + "'s save here with the one from the PC?")) { c.blur(); refresh(); return; }
+        keep = "pc";
+      }
+      c.blur();
+      await pc(u ? { do: "on", player: p.id, user: String(u), keep } : { do: "off", player: p.id }, u ? name + "'s saves are the same now." : name + "'s saves are separate now.");
+    };
+  });
+}
 $("out").onclick = () => { signOut(); note("Signed out."); };
 $("file").onchange = async e => {
   const f = e.target.files[0];

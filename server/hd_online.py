@@ -33,6 +33,7 @@ import jewels
 import layouts
 import saves
 import shadnet
+import sync_with_windurango
 import web
 
 DEFAULTS = {
@@ -437,7 +438,7 @@ class Player:
             elif kind in (SAVES_ASK, SAVE_GET, SAVE_PUT, SAVE_COMMIT, EVENTS_ASK, EVENT_GET):
                 if self.server.players.get(self.base) is not self:
                     raise Bad("replaced")
-                answer = self.save_or_event(kind, Reader(body), body)
+                answer = await self.save_or_event(kind, Reader(body), body)
                 if answer is not None:
                     await self.send_data(answer, request)
             else:
@@ -450,7 +451,7 @@ class Player:
             self.send(DATA, struct.pack("<II", len(data), at) + data[at:at + PIECE], request)
             await asyncio.wait_for(self.writer.drain(), 60)
 
-    def save_or_event(self, kind, r, body):
+    async def save_or_event(self, kind, r, body):
         store, shelf = self.server.saves, self.server.events
         if kind == EVENTS_ASK:
             r.end()
@@ -463,6 +464,7 @@ class Player:
         guest = r.take("I") if kind == SAVES_ASK else None
         if kind == SAVES_ASK:
             r.end()
+            await self.server.sync.sync(self.base, guest)                # what was played on the PC since; if that fails, the save that is here counts
             have = store.read(self.base, guest)
             return b"" if have is None else struct.pack("<II5I5I", store.id, have[0], *map(len, have[2]), *map(saves.crc, have[2]))
         if kind == SAVE_GET:
@@ -492,6 +494,8 @@ class Player:
         if not given or mask >> saves.PLACES or any(len(d) != sizes[i] for i, d in given.items()):
             raise Bad("save not complete")
         answer, rev = store.commit(self.base, guest, rev, age, given)
+        if answer == saves.TAKEN:
+            self.server.sync.soon(self.base, guest)
         return struct.pack("<II", answer, rev)
 
     def answer(self, request, body):
@@ -526,6 +530,7 @@ class Server(asyncio.DatagramProtocol):
         self.accounts = Accounts(self.config["accounts"])
         self.jewels = jewels.Jewels(self.config["jewels"], log)
         self.saves = saves.Saves(self.config["saves"], log)
+        self.sync = sync_with_windurango.Sync(self.accounts, self.saves, self.jewels, log)
         self.events = events.Events(self.config["events"], log)
         self.players, self.rooms = {}, {}         # by xuidBase; by room id
         self.shadnet = shadnet.ShadNet(self, log)
@@ -545,12 +550,15 @@ class Server(asyncio.DatagramProtocol):
         if self.config["webPort"]:
             await self.web.start(self.config["webListen"], self.config["webPort"])
         await self.shadnet.start()
+        self.again = loop.create_task(self.sync.run())
         self.udp, _ = await loop.create_datagram_endpoint(lambda: self, (self.config["listen"], self.config["port"]))
         log("Happy Dungeons online server on %s port %d (TCP and UDP), relay ports %d-%d" % (
             self.config["listen"], self.config["port"], *self.config["relayPorts"]))
         log("%d event files for the games now, from the folder %s" % (len(self.events.files()), self.config["events"]))
 
     async def stop(self):
+        self.again.cancel()
+        await asyncio.gather(*self.sync.tasks, return_exceptions=True)
         self.tcp.close()
         if self.config["webPort"]:
             self.web.tcp.close()

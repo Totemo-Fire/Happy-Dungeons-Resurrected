@@ -1,7 +1,7 @@
 """The online edition of the v1.15 patch (build_patches.py --online).
 
 It differs from the offline edition only by the lines made here: eight C files (online_account.c, sign_in_with_shadps4.c, find_server_by_name.c, online_lobby_client.c, join_a_friend.c, jewels_kept_by_server.c,
-saves_kept_by_server.c, events_from_server.c) in the bodies of unused functions, the import stubs that lead to them, and one line with the server's address and
+saves_kept_by_server.c, events_from_server.c) in the bodies of unused functions, the exact numbers of same_on_every_cpu.py, the import stubs that lead to them, and one line with the server's address and
 the player's key, or nearly empty for shadPS4's own login (part "online": switched off, the patch plays offline). The patch maker page writes that
 line itself, with config() below as the reference."""
 import hashlib
@@ -11,10 +11,11 @@ import os
 import re
 import struct
 import compiled_parts
+import same_on_every_cpu
 
 # Raise it when a patch changes what co-op simulates: the server lets only players with the same number meet.
 LOGIN = "shadps4"             # --online=shadps4: the player is shadPS4's own login (sign_in_with_shadps4.c)
-ONLINE_VERSION = 2
+ONLINE_VERSION = 3
 MAGIC = 0x314E4F48
 # Unused functions, found with unreached.py; no branch, call or pointer leads into them.
 CAVE_A, CAVE_A_END = 0x93E000, 0x941000       # online_lobby_client.c.
@@ -193,5 +194,6 @@ class Online:
              "PSN session data of an accepted invitation: the lobby chosen on the web page")
         site("lobby", LOBBY_OPEN, bytes.fromhex("31C041803E000F9FC0"), bytes.fromhex("B8010000000F1F4000"),
              "a lobby can be found as soon as it is open: its PSN session has no name here, and the game hid such a lobby from every search")
+        same_on_every_cpu.lines(line, site, self.text)
         line("online", CONFIG, config_bytes, "online server address and player" if config_bytes[16:24] != bytes(8) else "the player is the login of shadPS4")
         line("solo", SOLO, SOLO_ON, "offline lobby while the server cannot be reached")

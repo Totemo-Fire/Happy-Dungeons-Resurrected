@@ -34,6 +34,17 @@ Offline: on your device, in files that begin with `hds_`. shadPS4 keeps them in 
 **My old save is not there online.**
 Everybody begins with a new save on a server. Your offline save is unchanged and comes back with the offline patch.
 
+**I played the Xbox version on PC (WinDurango).**
+If your server also runs the PC version, sign in on its friends page with your account file and press "Keep my saves the same". Then you can play on the PC, go on here, and the other way round. Happy Jewels come along. For further players on your console, choose there who they are on the PC.
+
+Close the game on one side before you start it on the other. Otherwise the one that saves last counts, and the server keeps the other save as a backup.
+
+**Can I play in Japanese?**
+Yes. Set the language of your PS4, or the console language in shadPS4, to Japanese and start the game again. All other languages give English.
+
+**Do I lose my login streak when I miss a day?**
+No. The game counts the days on which you come and goes on where you were. A new day begins at 7:00 UTC.
+
 **I played while the server was off.**
 Your progress is sent when the server is back. If you also played on another device, the newer save counts and the server keeps the other as a backup.
 
