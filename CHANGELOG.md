@@ -1,5 +1,10 @@
 # Changes
 
+## Since the first version
+
+- The high FPS patch is now called Smooth FPS. Its folder was `HappyDungeonsInBetween115` and is now `HappyDungeonsSmoothFPS115`: **remove the old folder** before you copy the new one
+- Patch maker page: an online patch for shadPS4 now comes in the folder `HappyDungeonsOnline115`. If you have an online patch in `HappyDungeonsOffline115`, remove that folder
+
 ## First version
 
 - Play offline, on shadPS4 and PS4

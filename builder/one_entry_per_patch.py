@@ -8,7 +8,7 @@ ONE = {  # key: (which parts, how many, name, description)
     'online': (r'Online \d/4: ', 4, 'Play Online', {
         True: SERVER + 'Signs in with the ShadNet login of your shadPS4 user, on the server in the network settings of shadPS4. Nothing about you is in this file.',
         False: SERVER + 'This file holds the address of the server and the key of your account: do not share it.'}),
-    'between': (r'In between \d/4: ', 4, 'High FPS Patch', 'shadPS4 only. NOTE: to make this work, set the vblank frequency to double your desired FPS in the experimental settings of Happy Dungeons\' game-specific settings. Draws extra frames between game actions, making the game very smooth. Incurs a performance impact.')}
+    'between': (r'Smooth FPS \d/4: ', 4, 'Smooth FPS Patch', 'shadPS4 only. NOTE: to make this work, set the vblank frequency to double your desired FPS in the experimental settings of Happy Dungeons\' game-specific settings. Draws extra frames between game actions, making the game very smooth. Incurs a performance impact.')}
 
 SMALL = ('Graphics: Smaller picture', 'Lower resolution: 960 x 540',
          'For weaker devices. Makes the game draw at 960 x 540 resolution, and enlarges it to 1920 x 1080. Less sharp, HUD and text too. Do not enable this with other patches that change game resolution.')

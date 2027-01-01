@@ -20,7 +20,7 @@ To play online, you or a friend also needs to [run a server](server/README.md).
 | Play Offline | Play alone, with your saves on your device | shadPS4, PS4 |
 | Play Online | Up to 4 players. The server keeps saves and Happy Jewels, and sends events | shadPS4, PS4 |
 | Game fixes | Fixes faults of the original game, and crashes in shadPS4 | shadPS4, PS4 |
-| High FPS | Up to 144 fps, at the game's normal speed | shadPS4 |
+| Smooth FPS | Up to 144 fps, at the game's normal speed | shadPS4 |
 | Resolution | From 960 x 540 to 4K, and wide screens | shadPS4 |
 | Lighter graphics | Turns off costly effects for weaker graphics cards | shadPS4 |
 
@@ -34,7 +34,7 @@ To play online, you or a friend also needs to [run a server](server/README.md).
 
 Use either `HappyDungeonsOffline115` or `HappyDungeonsOnline115`, never both. "Play Online" is off until you switch it on.
 
-For high FPS, set `vblank_frequency` to twice the frame rate you want: 120 gives 60 fps.
+For Smooth FPS, set `vblank_frequency` to twice the frame rate you want: 120 gives 60 fps.
 
 **PS4, offline:** copy `ps4/CUSA09120.xml` to `/data/GoldHEN/patches/xml/` and switch the parts on in GoldHEN's game patch menu.
 

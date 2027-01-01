@@ -13,7 +13,7 @@ Switch on "More graphics memory" and set Additional DMem Allocation to 512 in sh
 Lower `vblank_frequency`, go back to the original resolution, or try the lighter graphics.
 
 **It still shows 30 fps.**
-Switch on "High FPS Patch" and set `vblank_frequency` above 60. A PS4 always shows 30.
+Switch on "Smooth FPS Patch" and set `vblank_frequency` above 60. A PS4 always shows 30.
 
 ## Online
 
