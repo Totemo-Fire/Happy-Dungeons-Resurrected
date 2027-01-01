@@ -44,11 +44,11 @@ form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } label { di
     <p class="soft">You have an account file already? Sign in with it below and make the login there, so you stay the same player.</p>
   </section>
   <section>
-    <h2>Sign in with your account file</h2>
+    <h2>Sign in with a file</h2>
     <p><label for="file">Choose <b>happydungeons_identity.json</b>, or <b>winDurango.json</b> if you play on PC.</label></p>
     <p><input type="file" id="file" accept=".json,application/json"></p>
     <p class="soft"><label><input type="checkbox" id="keep"> Keep me signed in on this device</label></p>
-    <p class="soft">The file stays on your device. The page only proves to the server that you have it.</p>
+    <p class="soft">Your account file stays on your device. The page only proves to the server that you have it. A login file for shadPS4 works here too.</p>
   </section>
   </div>
   <div id="app" hidden>
@@ -87,12 +87,26 @@ form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } label { di
           <p><button id="pckeep">PC</button> <button id="herekeep">PS4 or shadPS4</button></p></div>
       </div>
       <div id="pcison" hidden>
-        <p class="on">Your saves are kept the same.</p>
+        <p class="on" id="pcsame">Your saves are kept the same.</p>
+        <p id="pcwaiting" hidden></p>
         <p id="pcproblem" hidden></p>
         <div id="pcmore" hidden><h3>Further players</h3><ul id="pcplayers"></ul></div>
         <p style="margin-top:12px"><button class="plain" id="pcoff">Stop</button></p>
       </div>
       <p class="soft">Close the game on one side before you start it on the other.</p>
+    </section>
+    <section>
+      <h2>Something does not work?</h2>
+      <p>See what the server has noticed about your game.</p>
+      <p><button class="plain" id="newsshow">Check my connection</button></p>
+      <div id="newslist" aria-live="polite"></div>
+    </section>
+    <section id="oldbox" hidden>
+      <h2>Earlier saves</h2>
+      <p>Lost progress, or chose the wrong save? Go back to one the server has kept.</p>
+      <p><button class="plain" id="oldshow">Show earlier saves</button></p>
+      <div id="oldlist"></div>
+      <p class="soft">Close the game on PS4, in shadPS4 and on PC first. The save you have now is kept here too, so you can change back.</p>
     </section>
     <section id="ps4box" hidden>
       <h2>Playing on a PS4</h2>
@@ -107,13 +121,19 @@ form { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; } label { di
         <label>Password <input type="password" id="ownpassword" maxlength="100" autocomplete="new-password"></label><button>Save</button></form>
       <p class="soft" style="margin-top:12px">Put both into shadPS4's user manager, under ShadNet. With them you are this same player there, with the same friends{{jewels}} and Happy Jewels{{/jewels}}. Use a password that you use nowhere else.</p>
     </section>
+    <section id="shadbox" hidden>
+      <h2>Login file for shadPS4</h2>
+      <p>For programs that put your login into shadPS4 for you, such as a launcher. You do not need it to play.</p>
+      <form id="shadform"><label>Your password <input type="password" id="shadpassword" maxlength="100" autocomplete="current-password"></label><button>Get my login file</button></form>
+      <p class="soft" style="margin-top:12px">Keep it safe: your password stands in it, and whoever has it can play as you. After a new password, get a new file. This page signs you in with it too.</p>
+    </section>
     <p style="margin-top:16px"><button class="plain" id="out">Sign out</button></p>
   </div>
 </main>
 <script>
 /*SHA256*/
 const $ = id => document.getElementById(id);
-let token = null, account = null, timer = 0;
+let token = null, account = null, timer = 0, shad = null;
 const note = t => { $("note").textContent = t || ""; };
 async function api(what, body) {
   let r, a;
@@ -131,7 +151,7 @@ async function signIn() {
 }
 function signOut() {
   localStorage.removeItem("hdOnline"); token = account = null; clearTimeout(timer);
-  $("in").hidden = false; $("app").hidden = true; $("file").value = $("password").value = $("ownpassword").value = "";
+  $("oldlist").textContent = $("newslist").textContent = ""; $("in").hidden = false; $("app").hidden = true; $("file").value = $("password").value = $("ownpassword").value = $("shadpassword").value = "";
 }
 async function byName(what) {
   try {
@@ -210,6 +230,7 @@ async function refresh() {
     }
     showPc(s);
     $("ps4box").hidden = !s.login || s.file === "website"; $("newfile").hidden = s.file !== "here";
+    shad = s; $("shadbox").hidden = !s.login || !s.shadNet.port;
     $("loginis").textContent = s.login ? "Your login name is " + s.login + (s.shadPS4 ? ", and shadPS4 is signed in." : ".") + " You can change the name or the password here." : "You have none yet. Make one to play on shadPS4 as well.";
     if (!$("ownname").value && document.activeElement !== $("ownname")) $("ownname").value = s.login || s.name;
   } catch (e) {
@@ -232,10 +253,28 @@ $("ownform").onsubmit = async e => {
   try { await api("newlogin", { token, name: $("ownname").value.trim(), password: $("ownpassword").value }); $("ownpassword").value = ""; note("Saved. Put the same name and password into shadPS4's user manager."); await refresh(); }
   catch (x) { note(x.message); }
 };
+function save(name, what) {
+  const a = document.createElement("a"), url = URL.createObjectURL(new Blob([JSON.stringify(what, null, 1)], { type: "application/json" }));
+  a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+// the server does not know the password, so the file is made here. Its words are those of shadPS4's users.json and config.json (PROTOCOL.md)
+function shadFile(name, password, at) {
+  const host = at.host || location.hostname;
+  return { format: "happydungeons-shadnet", version: 1, user: { shadnet_enabled: true, shadnet_npid: name, shadnet_password: password },
+    network: { connected_to_network: true, shad_net_enabled: true, shadnet_server: host + ":" + at.port, shadnet_webapi_server: "http://" + host + ":" + at.web } };
+}
+$("shadform").onsubmit = async e => {
+  e.preventDefault();
+  const password = $("shadpassword").value;
+  try {
+    if (!password) throw new Error("Enter your password.");
+    await api("login", { name: shad.login, password });                                     // is it right?
+    save("happydungeons_shadnet.json", shadFile(shad.login, password, shad.shadNet)); $("shadpassword").value = ""; note("The login file is on your device. Do not share it.");
+  } catch (x) { note(x.status === 403 ? "That is not your password." : x.message); }
+};
 async function accountFile(fresh) {
   try {
-    const a = document.createElement("a"), url = URL.createObjectURL(new Blob([JSON.stringify((await api("accountfile", { token, new: fresh ? "yes" : "no" })).file, null, 1)], { type: "application/json" }));
-    a.href = url; a.download = "happydungeons_identity.json"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    save("happydungeons_identity.json", (await api("accountfile", { token, new: fresh ? "yes" : "no" })).file);
     note("Your account file is saved in your downloads. Choose it in the patch maker."); await refresh();
   } catch (e) { note(e.message); }
 }
@@ -244,17 +283,21 @@ $("newfile").onclick = () => { if (confirm("Make a new account file? The old one
 async function pc(what, said) {
   const all = $("pcbox").querySelectorAll("button, select");
   all.forEach(b => b.disabled = true);
-  try { await api("pcsave", Object.assign({ token }, what)); await refresh(); note(said); }
+  try { await api("pcsave", Object.assign({ token }, what)); $("oldlist").textContent = ""; await refresh(); note(said); }
   catch (e) { await refresh(); note(e.message); }
   all.forEach(b => b.disabled = false);
 }
-const same = "Your saves are the same now. Go to the title screen, and the game loads yours.";
-$("pcon").onclick = () => pc({ do: "on" }, same);
-$("pckeep").onclick = () => pc({ do: "on", keep: "pc" }, same);
-$("herekeep").onclick = () => pc({ do: "on", keep: "here" }, same);
+const fromPc = "Your PC save is on the server. Your game loads it at the title screen.";
+$("pcon").onclick = () => pc({ do: "on" }, "Saved. Your saves are kept the same from now on.");
+$("pckeep").onclick = () => pc({ do: "on", keep: "pc" }, fromPc);
+$("herekeep").onclick = () => pc({ do: "on", keep: "here" }, "Your PC has the save from PS4 or shadPS4 now.");
 $("pcoff").onclick = () => { if (confirm("Stop keeping your saves the same?")) pc({ do: "off" }, "Your saves are separate now."); };
 function showPc(s) {
+  $("oldbox").hidden = !s.saveHere;
   $("pcbox").hidden = !s.pcSave; $("pcready").hidden = s.pcSave !== "ready"; $("pcison").hidden = s.pcSave !== "on";
+  $("pcwaiting").hidden = !s.pcWaiting; $("pcsame").hidden = !!s.pcWaiting;
+  $("pcwaiting").textContent = !s.pcWaiting ? "" : "Your PC save is ready, but your game has not loaded it yet. Start Happy Dungeons on PS4 or shadPS4 and wait at the title screen until you are signed in. "
+    + (s.login ? "shadPS4 has to be signed in as " + s.login + ". " : "For shadPS4, first make a login for this account below. ") + "If the game still shows the other save, go back to its title screen.";
   const two = s.saveHere && (s.pcThere || []).includes(1);
   $("pcone").hidden = two; $("pctwo").hidden = !two;
   $("pcproblem").hidden = !s.pcProblem; $("pcproblem").textContent = s.pcProblem || "";
@@ -280,12 +323,45 @@ function showPc(s) {
     };
   });
 }
+const saveIs = x => new Date(x.time * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }) + (x.missions === null ? "" : ", " + x.missions + (x.missions === 1 ? " mission" : " missions") + " cleared");
+async function showOld() {
+  const { players } = await api("earlier", { token }), box = $("oldlist"); box.textContent = "";
+  if (!players.length) { const p = document.createElement("p"); p.textContent = "There is no earlier save yet."; box.append(p); }
+  for (const p of players) {
+    const h = document.createElement("h3"), now = document.createElement("p"), ul = document.createElement("ul");
+    h.textContent = players.length > 1 || p.number > 1 ? "Player " + p.number : "Your saves"; now.textContent = "Now: " + (p.now ? saveIs(p.now) : "no save"); box.append(h, now, ul);
+    for (const x of p.earlier) person(ul, saveIs(x), false, [["Go back", "Go back to the save of " + saveIs(x), async () => {
+      if (!confirm("Go back to the save of " + saveIs(x) + "?")) return;
+      try { await api("putback", { token, player: p.id, save: x.id }); await showOld(); note("Done. Your game loads this save at the title screen."); await refresh(); }
+      catch (e) { note(e.message); }
+    }]]);
+  }
+}
+async function showNews() {
+  const a = await api("news", { token }), box = $("newslist"), at = t => new Date(t * 1000).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }); box.textContent = "";
+  const list = rows => { const ul = document.createElement("ul"); rows.forEach(r => person(ul, r, false, [])); box.append(ul); }, head = t => { const h = document.createElement("h3"); h.textContent = t; box.append(h); };
+  const last = (name, t) => name + ": " + (t ? at(t) : "not since the server was started");
+  list([last("shadPS4 last signed in", a.shadPS4), last("Your game last came online", a.game), last("The server last heard your game by UDP (lobbies need it)", a.udp), "Your save on the server was last changed: " + (a.save ? at(a.save) : "there is none")]);
+  head("What went wrong"); list(a.said.length ? a.said.map(([t, text]) => at(t) + ": " + text) : ["Nothing since the server was started."]);
+  if (a.log) {
+    head("Server messages (only you as the owner see them)");
+    const p = document.createElement("pre"); p.textContent = a.log.join("\n"); p.tabIndex = 0; p.style.cssText = "max-height:20em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:.8em"; box.append(p); p.scrollTop = p.scrollHeight;
+  }
+}
+$("newsshow").onclick = () => showNews().catch(e => note(e.message));
+$("oldshow").onclick = () => showOld().catch(e => note(e.message));
 $("out").onclick = () => { signOut(); note("Signed out."); };
 $("file").onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
   try {
-    const a = readAccount(await f.text());
+    const text = await f.text(); let shadnet = null;
+    try { shadnet = JSON.parse(text); } catch (x) { }
+    if (shadnet && shadnet.format === "happydungeons-shadnet") {
+      $("name").value = shadnet.user.shadnet_npid; $("password").value = shadnet.user.shadnet_password; e.target.value = "";
+      return await byName("login");
+    }
+    const a = readAccount(text);
     account = { base: a.base, key: hex(accountKey(a.base, a.secret)) };
     if ($("keep").checked) localStorage.setItem("hdOnline", JSON.stringify(account));
     await signIn();

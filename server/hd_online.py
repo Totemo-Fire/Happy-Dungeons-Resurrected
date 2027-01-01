@@ -23,6 +23,7 @@ import ipaddress
 import json
 import os
 import secrets
+import signal
 import socket
 import struct
 import sys
@@ -34,13 +35,14 @@ import layouts
 import saves
 import shadnet
 import sync_with_windurango
+import upkeep
 import web
 
 DEFAULTS = {
     "listen": "127.0.0.1", "port": 31500,         # TCP and UDP, same number
     "publicAddress": "",                          # number that games are sent to when they ask by the server's name; "" = the one they reached.
                                                   # Needed when this machine has a private address (router or cloud network in front)
-    "relayPorts": [31510, 31573],                 # UDP, one per pair of players that needs the relay
+    "relayPorts": [31510, 31573],                 # UDP, for a player who needs the relay to more than one other; the first goes over `port` itself
     "accounts": "accounts.json",                  # the website's data/_players.json
     "friends": "friends.json",                    # the website's data/friends.json
     "jewels": "happy_jewels.json",                      # Happy Jewels of every player; this server's own file, back it up
@@ -48,8 +50,16 @@ DEFAULTS = {
     "events": "events",                           # folder with the event files and their calendar (events.py)
     "freeJewels": False,                          # True: players can take Happy Jewel packs on the friends page as they like
     "webListen": "127.0.0.1", "webPort": 31501,   # the friends page; 0 = none
-    "shadnetPort": 31313, "shadnetWebPort": 31315,      # shadPS4 signs in here with its own login (shadnet.py); 0 = no
+    "shadnetPort": 31313, "shadnetWebPort": 31315,      # shadPS4 signs in here with its own login (shadnet.py), TCP; 0 = no. Both have to be open, or
+                                                  # shadPS4 is signed in and the game is not. Other games also need the UDP port after the first one
     "logins": "shadps4_logins.json",              # shadPS4 logins and friends; this server's own file, back it up
+    "shadnetData": "shadps4_games.db",            # scores, trophies and cloud storage of shadPS4's other games; this server's own file, back it up
+    "titleFiles": "title_files",                  # folder with files that other games load from their maker, <communication id>-<slot>.tss; yours to fill
+    "scoreBoards": {},                            # how a board counts, "NPWR00000_00/<board>": {"ranks", "force", "ascending", "data_ranks", "data_size"}, all whole numbers
+    "banned": "banned.txt",                       # players and addresses this server does not let in (upkeep.py); you write it
+    "backups": "backups",                         # folder with a backup of the server's own files for each of the last seven days; "" = none
+    "owners": [],                                 # login names, ["Anna"]: on the friends page these players see what the log says, without IP addresses
+    "logFile": "server.log",                      # what the window shows, also in a file; "" = none. It holds players' names and addresses
     "newLogins": True,                            # anybody can make a login on the friends page; False: only who has an account file
     "directSeconds": 3.0, "relaySeconds": 6.0,    # how long to look for a direct path; then for the relay
     "maxConnections": 400, "maxPerAddress": 16,
@@ -65,8 +75,9 @@ HEAD = struct.Struct("<IHHI")                     # whole size, type, 0, request
  INVITE, CODE, JEWELS, JEWELS_ARE, LINK, SAVES_ASK, SAVE_GET, SAVE_PUT, SAVE_COMMIT, EVENTS_ASK, EVENT_GET, DATA) = range(1, 26)
 PIECE = 8192                                      # bytes of a save or an event file in one message
 MAX_CONTEXT = 8                                   # each player at a console has a number there, 1 to 8 (offline_matching_server.c)
+WAIT_FOR_UDP = 12                                 # seconds after signing in; the game says hello once a second until it is answered
 UDP_MAGIC = b"HDOU"
-U_HELLO, U_ACK, U_PROBE = 1, 2, 3
+U_HELLO, U_ACK, U_PROBE, U_TEST = 1, 2, 3, 4
 CODE_LETTERS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"     # no 0/O, 1/I
 
 # requests, numbered by the event of their reply
@@ -79,6 +90,10 @@ CAUSE_LEAVE, CAUSE_KICK, CAUSE_GONE, CAUSE_SERVER = 1, 2, 5, 4
 # errors
 E_BAD, E_FORBIDDEN, E_NO_ROOM = 0x80550D01, 0x80550D07, 0x80550D13
 E_PASSWORD, E_FULL = 0x80550D17, 0x80550D19
+WHY = {E_BAD: "broken request", E_FORBIDDEN: "not allowed", E_NO_ROOM: "there is no such lobby any more, or it is of another version of the patch",
+       E_PASSWORD: "wrong password", E_FULL: "the lobby is full"}
+WORDS = {SEARCH: "search", CREATE: "open a lobby", JOIN: "join", LEAVE: "leave", EXT_LIST: "ask for lobbies", SET_EXTERNAL: "change the lobby",
+         SET_INTERNAL: "change the lobby", GET_INTERNAL: "ask for the lobby"}
 # room flags
 F_AUTO_GRANT, F_CLOSED, F_FULL, F_HIDDEN = 0x80000000, 0x40000000, 0x20000000, 0x10000000
 DATA_HASH = 0x4E                                  # searchable number: hash of the delivered event data
@@ -93,13 +108,20 @@ class Bad(Exception):
 class Refuse(Exception):
     """A request that cannot be done: the game gets this error code."""
 
-    def __init__(self, code):
+    def __init__(self, code, why=""):
         super().__init__(hex(code))
-        self.code = code
+        self.code, self.why = code, why or WHY.get(code, hex(code))
+
+
+log_file = None                                   # upkeep.LogFile, when this is the program and not a test
 
 
 def log(*args):
-    print(time.strftime("%H:%M:%S"), *args, flush=True)
+    line = " ".join((time.strftime("%Y-%m-%d %H:%M:%S"), *map(str, args)))
+    print(line, flush=True)
+    upkeep.lately.append(line)
+    if log_file:
+        log_file.write(line)
 
 
 def account_key(base, secret):
@@ -121,7 +143,7 @@ class Accounts:
     own = staticmethod(lambda base: None)
 
     def __init__(self, path):
-        self.path, self.stamp, self.players, self.checked = path, None, {}, 0.0
+        self.path, self.stamp, self.players, self.checked, self.fault = path, None, {}, 0.0, None
 
     def get(self, base):
         now = time.monotonic()
@@ -133,8 +155,12 @@ class Accounts:
                     with open(self.path, encoding="utf-8") as f:
                         self.players = {str(k): v for k, v in json.load(f).items() if isinstance(v, dict)}
                     self.stamp = (st.st_mtime_ns, st.st_size)
+                self.fault = None
             except (OSError, ValueError, AttributeError) as error:
-                log("player list not read (%s); keeping the last one" % type(error).__name__)
+                if type(error) is not self.fault:          # once, not every time
+                    self.fault = type(error)
+                    log("there is no player list of the other server at %s; logins made here work" % self.path if self.fault is FileNotFoundError else
+                        "player list not read (%s); keeping the last one" % self.fault.__name__)
         r = self.players.get(str(base))
         return r if r and r.get("secret") else self.own(str(base))
 
@@ -271,6 +297,7 @@ class Pair:
         self.token = secrets.token_bytes(8)
         self.direct = {}                          # console number -> (address, port) that console reaches the other at
         self.relay = None
+        self.over_main = None                     # the Budget of a relay over the server's own port
         self.state = "looking"
         self.timer = None
 
@@ -283,14 +310,29 @@ def seen_from(addr):
     return socket.inet_aton(addr[0]) + struct.pack(">H", addr[1])
 
 
-class Relay(asyncio.DatagramProtocol):
-    """One UDP port for one pair. Each side is known by its hello to this port; everything else they send goes to the
-    other side unchanged (the PS4's own P2P header included)."""
+class Budget:
+    """how much each side of a pair may send over the server"""
     RATE = 200000                                 # bytes a second each way; the game needs far less
 
+    def __init__(self):
+        self.sides = [[self.RATE, time.monotonic()] for _ in range(2)]
+
+    def allows(self, i, size):
+        left, now = self.sides[i], time.monotonic()
+        left[0] = min(self.RATE, left[0] + (now - left[1]) * self.RATE)
+        left[1] = now
+        if size > 1500 or left[0] < size:
+            return False
+        left[0] -= size
+        return True
+
+
+class Relay(asyncio.DatagramProtocol):
+    """One UDP port for one pair, when the server's own port already serves one of the two (Server.relay_over_main). Each side is known by its hello
+    to this port; everything else they send goes to the other side unchanged (the PS4's own P2P header included)."""
+
     def __init__(self, pair):
-        self.pair, self.seen, self.transport = pair, {}, None
-        self.budget = {0: [self.RATE, time.monotonic()], 1: [self.RATE, time.monotonic()]}
+        self.pair, self.seen, self.transport, self.budget = pair, {}, None, Budget()
 
     def connection_made(self, transport):
         self.transport = transport
@@ -304,14 +346,45 @@ class Relay(asyncio.DatagramProtocol):
                     self.transport.sendto(head + UDP_MAGIC + bytes([U_ACK]) + seen_from(addr), addr)
             return
         for i in (0, 1):
-            if self.seen.get(i) == addr and (1 - i) in self.seen and len(data) <= 1500:
-                left, now = self.budget[i], time.monotonic()
-                left[0] = min(self.RATE, left[0] + (now - left[1]) * self.RATE)
-                left[1] = now
-                if left[0] >= len(data):
-                    left[0] -= len(data)
+            if self.seen.get(i) == addr and (1 - i) in self.seen:
+                if self.budget.allows(i, len(data)):
                     self.transport.sendto(data, self.seen[1 - i])
                 return
+
+
+class PortTest(asyncio.DatagramProtocol):
+    """check_ports.py asks from outside whether UDP gets through: for some seconds the relay ports that no game uses answer it, and only who knows the word.
+    The answer is the question itself, so nobody can use it to send more at somebody else."""
+    SECONDS = 20
+
+    def __init__(self):
+        self.word, self.until, self.open, self.taken = secrets.token_bytes(16), time.monotonic() + self.SECONDS, {}, []
+
+    def answers(self, body):
+        return len(body) == 21 and body[4] == U_TEST and time.monotonic() < self.until and hmac.compare_digest(body[5:], self.word)
+
+    class Port(asyncio.DatagramProtocol):
+        def __init__(self, test):
+            self.test, self.closed = test, asyncio.get_running_loop().create_future()
+
+        def connection_made(self, transport):
+            self.transport = transport
+
+        def datagram_received(self, data, addr):
+            if data[:4] == UDP_MAGIC and self.test.answers(data):
+                self.transport.sendto(data, addr)
+
+        def connection_lost(self, why):
+            if not self.closed.done():
+                self.closed.set_result(None)
+
+    async def end(self):
+        """every port is free again when this is over"""
+        ports, self.open = list(self.open.values()), {}
+        for p in ports:
+            p.transport.close()
+        for p in ports:
+            await p.closed
 
 
 def split_udp(data):
@@ -333,12 +406,13 @@ class Player:
         self.address = writer.get_extra_info("peername")[0]
         self.base = self.name = self.own_name = None
         self.account = self.version = 0
+        self.by_login = False                     # signed in through shadPS4, not with an account file
         self.udp_token = secrets.token_bytes(16)
         self.udp = None                           # public (address, port) of the game's P2P port
         self.lan = None
         self.room = None
         self.data_hash = None
-        self.last_search = ""
+        self.last_search = self.last_refusal = ""
         self.budget, self.budget_at = 60.0, time.monotonic()
         self.coming = {}                          # the save on its way here: {place: bytes so far}
         self.coming_guest = 0
@@ -363,21 +437,23 @@ class Player:
             raise Bad("too many messages")
         return kind, request, body
 
-    async def find(self):
-        """GET /hd/find: a game that knows this server by its name asks for the number (find_server_by_name.c)"""
+    async def find(self, ports=False):
+        """GET /hd/ports: check_ports.py. GET /hd/find: a game that knows this server by its name asks for the number (find_server_by_name.c)"""
         try:
             rest = await asyncio.wait_for(self.reader.readuntil(b"\r\n\r\n"), 10)
         except (asyncio.LimitOverrunError, asyncio.IncompleteReadError):
             raise Bad("web request") from None
-        if len(rest) > 4096 or not rest.startswith((b" HTTP/1.1\r\n", b" HTTP/1.0\r\n")):
+        if len(rest) > 4096 or not rest.startswith((b" HTTP/1.1\r\n", b" HTTP/1.0\r\n") if not ports else b"s HTTP/1.1\r\n"):
             raise Bad("web request")
-        body = self.server.place(self.writer).encode() + b"\n"
+        body = json.dumps(await self.server.test_ports()).encode() if ports else self.server.place(self.writer).encode() + b"\n"
         self.writer.write(b"HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nCache-Control: no-store\r\nConnection: close\r\nContent-Length: %d\r\n\r\n" % len(body) + body)
 
     async def sign_in(self):
         head = await asyncio.wait_for(self.reader.readexactly(HEAD.size), 10)
         if head == b"GET /hd/find":
             return await self.find()
+        if head == b"GET /hd/port":
+            return await self.find(ports=True)
         kind, _, body = await self.frame(10, head)
         if kind != HELLO:
             raise Bad("no hello")
@@ -385,7 +461,12 @@ class Player:
         protocol, version, base = r.take("IIQ")
         nonce = r.bytes(16)
         r.end()
+        address = self.writer.get_extra_info("peername")[0]
         if protocol != PROTOCOL:
+            self.server.shadnet.say("version " + address, "a game at %s refused: its patch speaks version %d, this server %d. Both have to be of the same release" % (address, protocol, PROTOCOL))
+            if protocol < 100 and str(base) in self.server.shadnet.store.known():
+                self.server.news.tell(base, "Your game was refused: its online patch is %s than this server. %s" % (
+                    ("older", "Make a new patch with the newest patch maker.") if protocol < PROTOCOL else ("newer", "The server's owner has to update it.")))
             return self.send(REFUSED, struct.pack("<I", R_VERSION))
         challenge = secrets.token_bytes(16)
         self.send(CHALLENGE, challenge)
@@ -404,9 +485,18 @@ class Player:
         if by_login:
             key = once
             net.key_used(str(base))
-        elif not (record and right):
+        if self.server.banned.player(str(base)) and (by_login or record and right):
+            self.server.shadnet.say("banned %d" % base, "the game of %s at %s refused: banned" % (net.store.name(str(base)), address))
             return self.send(REFUSED, struct.pack("<I", R_ACCOUNT))
-        self.base, self.version, self.account = str(base), version, account_id(base)
+        if not by_login and not (record and right):
+            self.server.shadnet.say("account %d" % base, "the game of %s at %s refused: %s" % (
+                net.store.name(str(base)) if str(base) in net.store.known() else "an unknown player", address, "its account file is not the one this server has" if record else
+                "this server has no account file of that player, and shadPS4 has asked for no key"))
+            if str(base) in net.store.known():
+                self.server.news.tell(base, "Your game was refused: its account is not the one this server has. On a PS4, get your account file here and make the patch again with it. "
+                                            "In shadPS4, close it and start it again.")
+            return self.send(REFUSED, struct.pack("<I", R_ACCOUNT))
+        self.base, self.version, self.account, self.by_login = str(base), version, account_id(base), by_login
         tag = net.store.name(str(base)) if by_login else "".join(c for c in str(record.get("gamertag") or "") if " " <= c <= "~")[:16].strip()
         self.name = tag or "Player"
         self.own_name = own_name.split(b"\0")[0].decode("ascii", "replace") or self.name
@@ -420,7 +510,7 @@ class Player:
             await self.writer.drain()
             return
         while True:
-            kind, request, body = await self.frame(60)
+            kind, request, body = await self.frame(50)          # a game says something every 15 seconds: one that is gone leaves its lobby
             if kind == PING:
                 self.send(PONG)
             elif kind == REQUEST:
@@ -473,6 +563,7 @@ class Player:
             have = store.read(self.base, guest)
             if not 1 <= place <= saves.PLACES:
                 raise Bad("save place")
+            self.server.sync.fetched(self.base, guest)
             return b"" if have is None else have[2][place - 1]
         if kind == SAVE_PUT:
             guest, place, at = r.take("III")
@@ -496,6 +587,8 @@ class Player:
         answer, rev = store.commit(self.base, guest, rev, age, given)
         if answer == saves.TAKEN:
             self.server.sync.soon(self.base, guest)
+        elif answer == saves.OLDER:
+            self.server.news.tell(self.base, "Your game sent a save, but the one on the server counts: it is newer, or you chose it here. Your game loads that one at the title screen. The other one is under Earlier saves.")
         return struct.pack("<II", answer, rev)
 
     def answer(self, request, body):
@@ -510,6 +603,11 @@ class Player:
             code = 0
         except Refuse as refused:
             shape, block, code = layouts.NONE, b"", refused.code
+            report = "%s could not %s: %s" % (self.name, WORDS[op], refused.why)
+            if report != self.last_refusal:       # a game can ask again and again
+                self.last_refusal = report
+                log(report)
+                self.server.news.tell(self.base, "Your game could not %s: %s." % (WORDS[op], refused.why))
         self.send(REPLY, struct.pack("<HHI", op, shape, code) + block, request)
         if after:
             after()
@@ -518,7 +616,7 @@ class Player:
 def free_name(name, taken):
     plain, n = name, 2
     while name.lower() in taken:
-        name, n = "%s_%d" % (plain[:13], n), n + 1
+        name, n = "%s_%d" % (plain[:15 - len(str(n))], n), n + 1
     return name
 
 
@@ -534,13 +632,19 @@ class Server(asyncio.DatagramProtocol):
         self.events = events.Events(self.config["events"], log)
         self.players, self.rooms = {}, {}         # by xuidBase; by room id
         self.shadnet = shadnet.ShadNet(self, log)
+        self.banned = upkeep.Banned(self, self.config["banned"], log)
+        self.news = upkeep.News()
         self.per_address, self.connections = {}, 0
         self.next_room = 1 << 32 | secrets.randbits(24) << 8     # above every offline room number (online_lobby_client.c)
         self.udp, self.tcp = None, None
         self.relays = {}
+        self.port_test, self.udp_heard = None, False         # udp_heard: some game's UDP has come in since the start
+        self.main = {}                            # relayed over our own UDP port: a player's (address, port) -> (pair, 0 or 1)
         self.requests = {SEARCH: self.search, CREATE: self.create, JOIN: self.join, LEAVE: self.leave_request,
                          EXT_LIST: self.ext_list, SET_EXTERNAL: self.set_external, SET_INTERNAL: self.set_internal,
                          GET_INTERNAL: self.get_internal}
+
+    game_number = staticmethod(account_id)
 
     # ---- connections
     async def start(self):
@@ -550,14 +654,16 @@ class Server(asyncio.DatagramProtocol):
         if self.config["webPort"]:
             await self.web.start(self.config["webListen"], self.config["webPort"])
         await self.shadnet.start()
-        self.again = loop.create_task(self.sync.run())
+        self.again = [loop.create_task(self.sync.run()), loop.create_task(self.banned.run())]
         self.udp, _ = await loop.create_datagram_endpoint(lambda: self, (self.config["listen"], self.config["port"]))
         log("Happy Dungeons online server on %s port %d (TCP and UDP), relay ports %d-%d" % (
             self.config["listen"], self.config["port"], *self.config["relayPorts"]))
         log("%d event files for the games now, from the folder %s" % (len(self.events.files()), self.config["events"]))
 
     async def stop(self):
-        self.again.cancel()
+        await self.end_port_test()
+        for task in self.again:
+            task.cancel()
         await asyncio.gather(*self.sync.tasks, return_exceptions=True)
         self.tcp.close()
         if self.config["webPort"]:
@@ -575,13 +681,44 @@ class Server(asyncio.DatagramProtocol):
         """"HD1 <a.b.c.d> <port>": where games reach this server, for one that knows it by name only"""
         mine, theirs = self.config["publicAddress"] or writer.get_extra_info("sockname")[0], writer.get_extra_info("peername")[0]
         if ipaddress.ip_address(mine).is_private and not ipaddress.ip_address(theirs).is_private:
-            log("a game asked for this server's number and got %s, a private one: set publicAddress in the config" % mine)
+            self.shadnet.say("place", "a game asked for this server's number and got %s, a private one: set publicAddress in the config" % mine)
         return "HD1 %s %d" % (mine, self.config["port"])
+
+    async def test_ports(self):
+        """what check_ports.py has to try, and the word for it. A test that runs already is shared; a lobby that needs a port ends it"""
+        t = self.port_test
+        if not t or time.monotonic() > t.until - 12:
+            if self.shadnet.slow_down("ports", 10):
+                return {"wait": 60}
+            await self.end_port_test()
+            t = self.port_test = PortTest()
+            for port in range(self.config["relayPorts"][0], self.config["relayPorts"][1] + 1):
+                if port in self.relays or self.port_test is not t:
+                    continue
+                try:
+                    _, t.open[port] = await asyncio.get_running_loop().create_datagram_endpoint(lambda: PortTest.Port(t), (self.config["listen"], port))
+                except OSError:
+                    t.taken.append(port)
+            if self.port_test is t:
+                asyncio.get_running_loop().call_later(t.SECONDS, lambda: asyncio.ensure_future(self.end_port_test(t)))
+            else:
+                await t.end()
+        return {"word": t.word.hex(), "port": self.config["port"], "relay": sorted(t.open), "inUse": sorted(self.relays), "taken": t.taken, "shadPS4": [p for p in (self.config["shadnetPort"], self.config["shadnetWebPort"]) if p]}
+
+    async def end_port_test(self, one=None):
+        t = self.port_test
+        if t and one in (None, t):
+            self.port_test = None
+            await t.end()
 
     async def connected(self, reader, writer):
         address = writer.get_extra_info("peername")[0]
         if self.connections >= self.config["maxConnections"] \
                 or self.per_address.get(address, 0) >= self.config["maxPerAddress"]:
+            self.shadnet.say("full " + address, "a game at %s turned away: too many connections (maxConnections, maxPerAddress)" % address)
+            writer.transport.abort()
+            return
+        if self.banned.address(address):
             writer.transport.abort()
             return
         self.connections += 1
@@ -599,6 +736,9 @@ class Server(asyncio.DatagramProtocol):
             why = "silent"
         except asyncio.CancelledError:
             why = "server stopping"
+        except Exception:
+            why = "a fault in the server"
+            upkeep.fault(log, "in the connection of %s" % (player.name or address))
         finally:
             self.connections -= 1
             self.per_address[address] -= 1
@@ -622,17 +762,40 @@ class Server(asyncio.DatagramProtocol):
         taken = {p.name.lower() for p in self.players.values() if p is not old}
         player.name = free_name(player.name, taken)      # gamertags are not unique; the names in a lobby must be
         self.players[player.base] = player
+        self.news.came(player.base, "game")
+        asyncio.get_running_loop().call_later(WAIT_FOR_UDP, self.is_udp_heard, player)
         self.shadnet.refresh()
         log("%s signed in, %d online" % (player.name, len(self.players)))
+
+    def is_udp_heard(self, player):
+        """A game says hello by UDP as soon as it is signed in. Silence means: every lobby with somebody it cannot reach directly will fail, and so better known before"""
+        if player.udp or self.players.get(player.base) is not player:
+            return
+        everybody = not self.udp_heard
+        log("%s is signed in, but nothing comes from that game by UDP to port %d%s" % (player.name, self.config["port"],
+            ", and since the start nothing from anybody: is the port open for UDP, in the firewall and in the one of the server's provider? check_ports.py tells" if everybody else ""))
+        self.news.tell(player.base, "The server hears nothing from your game by UDP, so lobbies can fail. " + (
+            "It has heard nobody yet: most likely its UDP port %d is closed. Tell its owner." % self.config["port"] if everybody else "A firewall, VPN or router on your side keeps it away."))
 
     # ---- UDP: where each player's P2P port is reached from outside
     def datagram_received(self, data, addr):
         head, body = split_udp(data)
-        if body is None or len(body) != 21 or body[4] != U_HELLO:
+        if body is None:                          # the game's own traffic
+            pair, i = self.main.get(addr[:2], (None, 0))
+            if pair and pair.over_main.allows(i, len(data)):
+                self.udp.sendto(data, pair.sides[1 - i].player.udp)
+            return
+        if self.port_test and self.port_test.answers(body):
+            return self.udp.sendto(data, addr)
+        if len(body) != 21 or body[4] != U_HELLO:
             return
         for p in self.players.values():
             if hmac.compare_digest(p.udp_token, body[5:21]):
-                new, p.udp = p.udp != addr[:2], addr[:2]
+                was, new, p.udp = p.udp, p.udp != addr[:2], addr[:2]
+                self.udp_heard = True
+                self.news.came(p.base, "udp")
+                if new and was in self.main:      # the router gave this player another port in the middle of a game
+                    self.main[p.udp] = self.main.pop(was)
                 self.udp.sendto(head + UDP_MAGIC + bytes([U_ACK]) + seen_from(addr), addr)
                 if new and p.room:
                     for pair in p.room.pairs.values():
@@ -652,6 +815,10 @@ class Server(asyncio.DatagramProtocol):
             raise Refuse(E_NO_ROOM)
         return room
 
+    def keeps_away(self, room, player):
+        """One of the people in the lobby has blocked this player, or the other way round: they do not meet unless somebody invites them."""
+        return any(self.shadnet.store.blocked(c.base, player.base) for c in room.consoles if c is not player)
+
     def one(self, player, room_id, context):
         """the room and this person's place in it"""
         room = self.mine(player, room_id)
@@ -668,10 +835,14 @@ class Server(asyncio.DatagramProtocol):
         own = "".join(c for c in own.split(b"\0")[0].decode("ascii", "replace") if " " <= c <= "~").strip()[:16] or "Player"
         # the number the game itself makes for them (online_account.c account_of)
         account = 0x4846 << 48 | (int(player.base) ^ user << 16) & 0xFFFFFFFFFFFF
-        taken = {p.name.lower() for p in self.players.values()}
-        if player.room:
-            taken |= {m.name.lower() for m in player.room.members}
-        return Who(context, account, free_name(own, taken), own)
+        return Who(context, account, own, own)
+
+    def name_in_lobby(self, player, who, members=()):
+        """The names in a lobby must differ, also those of people at different consoles. A further player of a console does not get the name of anybody who is signed in either."""
+        taken = {m.name.lower() for m in members}
+        if who.account != player.account:
+            taken |= {p.name.lower() for p in self.players.values()}
+        who.name = free_name(who.name, taken)
 
     def search(self, player, r, context):
         world, lobby, start, most, flag_filter, flags = r.take("IQIIII")
@@ -684,7 +855,7 @@ class Server(asyncio.DatagramProtocol):
                 player.data_hash = value
         found, report = [], []
         for room in self.rooms.values():
-            why = self.differs(room, player, world, lobby, flag_filter, flags, ints, bins)
+            why = self.differs(room, player, world, lobby, flag_filter, flags, ints, bins) or ("somebody there is blocked" if self.keeps_away(room, player) else "")
             if not why:
                 found.append(room)
             elif room is not player.room:
@@ -731,6 +902,7 @@ class Server(asyncio.DatagramProtocol):
         if not 1 <= max_slot <= 4 or not 1 <= world <= 10:
             raise Refuse(E_BAD)
         self.all_leave(player, CAUSE_LEAVE)       # the game left it without saying so
+        self.name_in_lobby(player, who)
         room = Room(self.next_room, player.version)
         self.next_room += 1
         room.max_slot, room.world, room.lobby, room.flags = max_slot, world, lobby, flags
@@ -768,17 +940,20 @@ class Server(asyncio.DatagramProtocol):
         here = room.consoles.get(player)          # another player of this console is in the lobby already
         invited = here.invited if here else player.account in room.invited
         if room.other_data(player):
-            raise Refuse(E_FORBIDDEN)
+            raise Refuse(E_FORBIDDEN, "other event files than the lobby")
+        if not invited and self.keeps_away(room, player):
+            raise Refuse(E_FORBIDDEN, "somebody there has blocked this player, or the other way round")
         if room.flags & F_CLOSED and not invited:
-            raise Refuse(E_FORBIDDEN)
+            raise Refuse(E_FORBIDDEN, "the lobby is closed")
         if room.password and not invited and not here and not (has_password and hmac.compare_digest(password, room.password)):
             raise Refuse(E_PASSWORD)
         if any(m.account == who.account or m.player is player and m.context == context for m in room.members):
-            raise Refuse(E_FORBIDDEN)
+            raise Refuse(E_FORBIDDEN, "this player is in the lobby already")
         if len(room.members) >= room.max_slot:
             raise Refuse(E_FULL)
         if player.room is not room:
             self.all_leave(player, CAUSE_LEAVE)
+        self.name_in_lobby(player, who, room.members)
         me = room.add(player, who, team, flags, label if has_label else None, bins)
         room.invited.discard(player.account)
         log("%s joined lobby %x (%d of %d)" % (who.name, room.id, len(room.members), room.max_slot))
@@ -948,31 +1123,61 @@ class Server(asyncio.DatagramProtocol):
         m.player.send(PATH, struct.pack("<QHH", pair.room.id, pair.other(m).number, status) + socket.inet_aton(address)
                       + struct.pack(">H2x", port))
 
+    def relay_over_main(self, pair):
+        """Relay this pair over the server's own UDP port: both have reached it already, so no firewall can be in the way, and no further port has to be open.
+        A game knows the others by address and port (MemberStart_Script 0xc5d000), so for each player this port can stand for one other console only."""
+        places = [side.player.udp for side in pair.sides]
+        if pair.state != "looking" or None in places or places[0] == places[1] or any(p in self.main for p in places):
+            return False
+        pair.over_main, pair.state = Budget(), "relay"
+        for i, place in enumerate(places):
+            self.main[place] = pair, i
+        self.relay_works(pair, self.config["port"])
+        return True
+
+    def relay_works(self, pair, port):
+        for m in pair.sides:                      # 0.0.0.0 = the server's own address, as the game knows it
+            self.path(pair, m, 2, "0.0.0.0", port)
+        self.links(pair, True)
+
     async def watch(self, pair):
         names = "%s - %s" % tuple(m.player.name for m in pair.sides)
         await asyncio.sleep(0 if self.config["forceRelay"] else self.config["directSeconds"])
-        if pair.state == "looking":
+        port = None
+        if pair.state == "looking" and not self.relay_over_main(pair):
             port = await self.open_relay(pair)
             if port:
-                for m in pair.sides:              # 0.0.0.0 = the server's own address, as the game knows it
+                for m in pair.sides:
                     self.path(pair, m, 1, "0.0.0.0", port)
-                end = time.monotonic() + self.config["relaySeconds"]
-                while time.monotonic() < end and pair.state == "looking":
-                    if len(pair.relay.seen) == 2:
-                        pair.state = "relay"
-                        for m in pair.sides:
-                            self.path(pair, m, 2, "0.0.0.0", port)
-                        self.links(pair, True)
-                    await asyncio.sleep(0.05)
+            end = time.monotonic() + self.config["relaySeconds"]
+            while time.monotonic() < end and pair.state == "looking":
+                if pair.relay and len(pair.relay.seen) == 2:
+                    pair.state = "relay"
+                    self.relay_works(pair, port)
+                elif self.relay_over_main(pair):  # the hello of one of them came late, or a place on our own port is free again
+                    self.close_relay(pair)
+                    port = None
+                await asyncio.sleep(0.05)
+        missing = ""
         if pair.state == "looking":
+            deaf = [side.player.name for side in pair.sides if not side.player.udp]
+            unseen = [side.player.name for i, side in enumerate(pair.sides) if pair.relay and i not in pair.relay.seen]
+            missing = ": nothing came by UDP to port %d from %s" % (self.config["port"], " and ".join(deaf)) if deaf else \
+                ": nothing came by UDP to port %d from %s. Is it open in the firewall, and in the one of the server's provider?" % (port, " and ".join(unseen)) if unseen else ""
             pair.state = "failed"
             self.links(pair, False)
+            for i, m in enumerate(pair.sides):
+                other, mute = pair.sides[1 - i].player.name, deaf or unseen
+                self.news.tell(m.player.base, "No connection to %s. %s" % (other, "The server heard nothing from either of you by UDP: most likely its UDP ports are not open. Tell its owner." if len(mute) > 1 else
+                    "The server heard nothing from your game by UDP: a firewall, VPN or router on your side keeps it away." if m.player.name in mute else
+                    "The server heard nothing from %s by UDP: a firewall, VPN or router over there keeps it away." % other if mute else "Try again, or play over another network."))
             for m in pair.sides:
                 self.path(pair, m, 0)
-        log("%s: %s" % (names, {"direct": "connected directly", "relay": "connected through the relay",
-                                "failed": "no connection"}.get(pair.state, pair.state)))
+        log("%s: %s%s" % (names, {"direct": "connected directly", "relay": "connected through the relay, port %d" % (port or self.config["port"]),
+                                  "failed": "no connection"}.get(pair.state, pair.state), missing))
 
     async def open_relay(self, pair):
+        await self.end_port_test()
         first, last = self.config["relayPorts"]
         for port in range(first, last + 1):
             if port in self.relays:
@@ -996,6 +1201,11 @@ class Server(asyncio.DatagramProtocol):
         pair.state = "ended"
         if pair.timer and pair.timer is not asyncio.current_task():
             pair.timer.cancel()
+        if pair.over_main:
+            self.main = {k: v for k, v in self.main.items() if v[0] is not pair}
+        self.close_relay(pair)
+
+    def close_relay(self, pair):
         if pair.relay:
             pair.relay.transport.close()
             self.relays.pop(pair.port, None)
@@ -1016,16 +1226,44 @@ def merge(have, new):
 
 
 async def main():
-    config = {}
-    if len(sys.argv) > 1:
-        with open(sys.argv[1], encoding="utf-8") as f:
-            config = json.load(f)
+    """hd_online.py [config.json] [--new-password <name>]"""
+    global log_file
+    config, args = {}, sys.argv[1:]
+    forgot = args.pop() if args[-2:-1] == ["--new-password"] else None
+    if forgot:
+        args.pop()
+    if args:
+        try:
+            with open(args[0], encoding="utf-8-sig") as f:
+                config = json.load(f)
+        except (OSError, ValueError) as error:
+            sys.exit("%s cannot be read: %s" % (args[0], error))
         unknown = set(config) - set(DEFAULTS)
         if unknown:
             sys.exit("unknown settings: %s" % ", ".join(sorted(unknown)))
-    server = Server(config)
-    await server.start()
-    await asyncio.Event().wait()
+    config = dict(DEFAULTS, **config)
+    if forgot:
+        return print(upkeep.new_password(config, forgot, log))
+    server, stop = Server(config), asyncio.Event()
+    try:
+        await server.start()
+    except OSError as error:
+        sys.exit("The server cannot start. Is it running already, or is one of its ports in use? %s" % error)
+    if config["logFile"]:
+        log_file = upkeep.LogFile(config["logFile"])
+        log("Happy Dungeons online server on %s port %d, started" % (config["listen"], config["port"]))
+    log("saves are in %s" % os.path.abspath(config["saves"]))          # started in another folder, the server would begin with nothing: here one sees it
+    if config["backups"]:
+        server.again.append(asyncio.get_running_loop().create_task(upkeep.Backups(server, config["backups"], log).run()))
+    try:                                          # how a service is stopped
+        asyncio.get_running_loop().add_signal_handler(signal.SIGTERM, stop.set)
+    except NotImplementedError:                   # Windows
+        pass
+    try:
+        await stop.wait()
+    finally:                                      # Ctrl+C too
+        await server.stop()
+        log("server stopped")
 
 
 if __name__ == "__main__":

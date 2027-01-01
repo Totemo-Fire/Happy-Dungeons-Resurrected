@@ -18,10 +18,21 @@ Switch on "Smooth FPS Patch" and set `vblank_frequency` above 60. A PS4 always s
 ## Online
 
 **A network error when opening a lobby.**
-The server has to be on before you start the game. Check both server addresses in shadPS4, and the name and password in its user manager.
+shadPS4 signs in only when a game starts, and it does not try again. So the server has to be on first: start the game again.
+
+If it stays, look at shadPS4's settings. It needs **both** addresses, Server (ends with `:31313`) and WebAPI Server (begins with `http://`, ends with `:31315`). With only the first one shadPS4 says "signed in", but the game stays offline. Check the name and password in the user manager too. Whoever runs the server sees there why you were refused.
+
+**A network error when joining somebody's lobby.**
+Start the game again first: shadPS4 signs in only when it starts. If it stays, ask whoever runs the server to update it and to look at what it writes when you join. It names the reason.
 
 **You are always alone in your lobby.**
 You and your friend need the same patch version and the same events. Both go back to the title screen once.
+
+**"This player's profile couldn't be loaded" when adding a friend in a lobby.**
+The server is too old: whoever runs it has to update it. You need no new patch.
+
+**Others cannot reach you directly.**
+Switch on "Enable UPNP" in shadPS4's network settings. Without a direct way the server passes everything on, which is slower.
 
 **Two people play in one home.**
 Give each PC a different P2P Port in shadPS4's network settings.

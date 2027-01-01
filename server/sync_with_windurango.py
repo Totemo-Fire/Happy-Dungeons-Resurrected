@@ -7,7 +7,7 @@ in our folder (saves.py). Only files are compared: whether a game is running on 
 Happy Jewels: the save holds what came in (00008-04) and what was spent (00008-03); beside it stand, on PS4, the balance of the account (our jewels.py) and, on the PC, packs that were taken and not yet put into
 the save (jewel_balances.json over there). Each side's number 00008-04 is changed on the way so that both games show the same sum.
 links.json in the folder of the saves: {xuidBase: {guest: {"user": 1 to 4, "keep": "pc" or "here" (until the first time), "pc": mark of the files over there, "rev": our number, "purse", "packs": the jewels beside the save
-that the other side's number has in it, "writing": true while the files over there are being changed}}}."""
+that the other side's number has in it, "writing": true while the files over there are being changed, "waiting": true until a device has fetched what came from the PC; links from before 2 January 2027 have no such word (older)}}}."""
 import asyncio
 import base64
 import hashlib
@@ -26,6 +26,7 @@ VERSION = 20180329                # what the game 01.15 writes. It brings older 
 MOST_TEXT = 16 << 20              # a save is about 300 KB of text
 INDEX = rb'"dungeon_SaveIndex"\s*:\s*\{\s*"index"\s*:\s*(-?\d{1,9})\b'
 DATA = rb'"dungeon_SaveData"\s*:\s*\{\s*"version"\s*:\s*(\d{1,9})\b'
+CLEARED = rb'"pg_00001-01_(\d{1,9})"\s*:\s*\{\s*"element_"\s*:\s*0*[1-9]'          # a mission (number x 65536 + difficulty) and how often it was cleared
 NUMBERS = rb'"elementParamS32"\s*:\s*\{'
 CAME, SPENT = b"00008-04_0", b"00008-03_0"
 PACKS = {"6629995d-7d8a-4bbf-a7ee-289fa67e5c63": 10, "697e537f-b129-4e6e-9262-35ffe97e57cf": 21, "18c9dffa-2888-4f84-9c14-bec969fb8122": 55, "5de62d18-2a0b-4e84-98fe-e3cbd2c38952": 120,
@@ -60,6 +61,12 @@ def newest(places):
     """which of the places 1 to 4 (0 is the index) counts; None = these are no whole save"""
     k = number(places[0], INDEX)
     return k + 1 if k is not None and 0 <= k < 4 and number(places[k + 1], DATA) is not None else None
+
+
+def missions(places):
+    """how many different missions this save has cleared, so that a player knows it again; None = it is no whole save"""
+    k = newest(places)
+    return None if k is None else len({int(n) >> 16 for n in re.findall(CLEARED, text_of(places[k]))})
 
 
 def with_jewels(data, more):
@@ -107,6 +114,22 @@ class Sync:
             with open(self.path, encoding="ascii") as f:
                 self.links = dict(json.load(f))
         self.locks, self.problems, self.again, self.tasks = {}, {}, set(), set()
+        self.older()
+
+    def older(self):
+        """Links that an older version of this server has made: what the player chose then was not final, and a game that has not fetched it yet would overturn it.
+        The save came from the PC and nobody has saved since, when it has the time of the PC's files."""
+        for base, mine in list(self.links.items()):
+            for guest, link in mine.items():
+                if "waiting" in link or "keep" in link:
+                    continue
+                try:
+                    have, when = self.store.read(base, int(guest)), self.raw(base, link["user"])[1]
+                except OSError:
+                    continue
+                if have and have[0] == link["rev"] and have[1] == when and any(have[2]):
+                    self.store.make_final(base, int(guest))
+                    self.note(base, guest, dict(link, waiting=True))
 
     # ---- the files over there
     def folder(self):
@@ -230,7 +253,7 @@ class Sync:
         if base not in self.links:
             return {"pcSave": READY, "pcThere": there}
         mine = self.links[base]
-        return {"pcSave": ON, "pcThere": there, "pcProblem": next((self.problems[k] for k in ((base, g) for g in mine) if k in self.problems), ""),
+        return {"pcSave": ON, "pcThere": there, "pcWaiting": bool(mine.get("0", {}).get("waiting")), "pcProblem": next((self.problems[k] for k in ((base, g) for g in mine) if k in self.problems), ""),
                 "pcPlayers": [{"id": g, "user": mine.get(g, {}).get("user", 0), "save": self.store.has(base, int(g))} for g in self.guests(base)]}
 
     async def link(self, base, guest, user, keep):
@@ -268,6 +291,36 @@ class Sync:
             for k in [k for k in self.problems if k[0] == base and (not guest or k[1] == str(guest))]:
                 del self.problems[k]
 
+    # ---- an earlier save
+    def earlier(self, base):
+        """for the friends page: what can be put back, and what counts now"""
+        out = []
+        for i, guest in enumerate([0] + [int(g) for g in self.guests(base)]):
+            now, old = self.store.read(base, guest), self.store.backups(base, guest)
+            about = lambda when, places: {"time": int(when), "missions": missions(places)}  # noqa: E731
+            old = [dict(about(*x), id=name) for name, x in old.items() if not now or x[1] != now[2]]
+            old = [x for x in old if x["missions"] is not None]
+            if old:
+                out.append({"id": str(guest), "number": i + 1, "now": about(*now[1:]) if now and any(now[2]) else None, "earlier": old})
+        return out
+
+    async def put_back(self, base, guest, name, playing):
+        """This backup counts from now on, everywhere; the save it replaces becomes a backup. playing(): is the game running? Raises No, and then nothing has changed"""
+        async with self.lock(base):
+            found = self.store.backups(base, guest).get(name)
+            if not found or newest(found[1]) is None:
+                raise No("That save is not here any more. Load this page again.")
+            if playing():                                     # a running game would write its own save over it
+                raise No("Close Happy Dungeons on your PS4 or in shadPS4 first.")
+            link = self.links.get(base, {}).get(str(guest))
+            if not self.store.replace(base, guest, found[1], found[0], True):
+                raise No("That did not work. Try again in a minute.")
+            self.log("the player of %s_%s put back the save of %s" % (base, guest, name))
+            if link:                                          # the PC gets it too, whatever is newer there: as if the player had chosen "here" for the first time
+                self.note(base, guest, {"user": link["user"], "keep": "here"})
+        if link:
+            await self.sync(base, guest)
+
     def lock(self, base):
         return self.locks.setdefault(base, asyncio.Lock())
 
@@ -288,6 +341,12 @@ class Sync:
             self.problems[key] = str(why)
             self.again.add(key)
             return False
+
+    def fetched(self, base, guest):
+        """a device has loaded the save: now it is there, and the friends page may say so"""
+        link = self.links.get(base, {}).get(str(guest), {})
+        if link.get("waiting"):
+            self.note(base, guest, dict(link, waiting=False))
 
     def soon(self, base, guest):
         """after a device has saved: it does not wait for the PC's files"""
@@ -329,9 +388,9 @@ class Sync:
                 places, done = await asyncio.to_thread(all_with_jewels, theirs, packs - counted)
                 if (self.store.read(base, guest) or [None])[0] != rev:
                     continue
-                if not self.store.replace(base, guest, places, pc_when):
+                if not self.store.replace(base, guest, places, pc_when, first):
                     raise No("Your PC save could not be stored here. It is tried again at the next title screen.")
-                if not self.note(base, guest, {"user": link["user"], "pc": is_, "rev": rev + 1, "purse": counted if done else 0, "packs": packs if done else 0}):
+                if not self.note(base, guest, {"user": link["user"], "pc": is_, "rev": rev + 1, "purse": counted if done else 0, "packs": packs if done else 0, "waiting": True}):
                     raise No("Your PC save could not be stored here. It is tried again at the next title screen.")
                 self.log("the save %s_%s came from the PC version%s" % (base, guest, "; both had gone on, the one that was here is kept as a backup" if both else ""))
                 return
@@ -343,7 +402,7 @@ class Sync:
                 raw = (await asyncio.to_thread(self.raw, base, link["user"]))[0]
                 if mark(raw) != is_:
                     continue
-                link = {"user": link["user"], "pc": mark([n or o for n, o in zip(places, raw)]), "rev": rev, "purse": purse if done else 0, "packs": counted if done else 0}
+                link = {"user": link["user"], "pc": mark([n or o for n, o in zip(places, raw)]), "rev": rev, "purse": purse if done else 0, "packs": counted if done else 0, "waiting": False}
                 try:
                     if both and theirs:
                         self.store.back_up(base, guest, 1, pc_when, theirs)

@@ -6,6 +6,11 @@ __pycache__/
 server/*.json
 server/*.tmp
 !server/config.example.json
+server/shadps4_games.db*
+server/title_files/
+server/banned.txt
+server/backups/
+server/server.log*
 server/saves/
 server/events/
 

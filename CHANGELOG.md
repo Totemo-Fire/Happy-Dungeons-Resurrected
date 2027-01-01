@@ -3,6 +3,19 @@
 ## Since the first version
 
 - Online play: every CPU now calculates exactly the same dungeon. Before, players with CPUs of different makers could be disconnected after a few steps. **Everybody needs the new online patch**: players with the old one and the new one do not find each other's lobbies
+- Online server: two players who cannot reach each other directly now need only port 31500. Before, they got a network error when the ports 31510 to 31573 were closed. The server also writes why somebody could not join or sign in. Players need no new patch for this
+- Online server: sending a friend request to another player in a lobby works. Before, shadPS4 said "This player's profile couldn't be loaded"
+- Online server: shadPS4's "Enable UPNP" now works with it, so more players reach each other directly
+- Online server: "Keep my saves the same" with the save from PC now really brings that save to PS4 and shadPS4. Before, a newer save on shadPS4 could win and replace the one on PC too. The page also says when your game has not loaded it yet
+- Online server: **Earlier saves** on the friends page: go back to a save the server has kept, for example after choosing the wrong one
+- Online server: **Check my connection** on the friends page says what went wrong: a wrong password, an old patch, a game that did not come online, a player who could not be reached. The server's owner can read its messages there too (`owners` in the settings)
+- Online server: `check_ports.py` tells from any other computer whether the server's ports are open, UDP too. The server itself now notices when a game's UDP does not arrive, and says so before a lobby fails
+- Online server: the friends page gives shadPS4 players a login file, for programs that put the login into shadPS4, such as a launcher
+- Online server: it makes a backup every day, keeps what it writes in `server.log`, and can keep players out (`banned.txt`)
+- Online server: players who blocked each other on the friends page do not find each other's lobbies any more. An invitation or a lobby code still works
+- Online server: a new password or a new account file signs out everybody who uses the old one. A player who forgot the password can get a new one from the server's owner
+- Online server: nobody can lock a player out any more by trying wrong passwords, and broken messages can no longer fill its memory
+- Online server: it also answers what other games in shadPS4 ask of shadNet: profiles, trophies, score boards, cloud storage, matchmaking and messages
 - Online server: players who also play the Xbox version on PC (WinDurango) can keep their saves the same on both sides. They switch it on on the friends page
 - The high FPS patch is now called Smooth FPS. Its folder was `HappyDungeonsInBetween115` and is now `HappyDungeonsSmoothFPS115`: **remove the old folder** before you copy the new one
 - Patch maker page: an online patch for shadPS4 now comes in the folder `HappyDungeonsOnline115`. If you have an online patch in `HappyDungeonsOffline115`, remove that folder

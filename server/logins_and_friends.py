@@ -103,6 +103,13 @@ class Store:
         logins = dict(self.all["logins"], **{base: {"name": name, "salt": salt, "hash": scrambled_password}})
         return base if self.save(logins=logins) else None
 
+    def delete(self, base):
+        """ends this player's login and the account file given out with it. Who is not on the website's list either has no friends any more; False: it could not be written"""
+        new = {k: {b: v for b, v in self.all[k].items() if b != base} for k in ("logins", "files")}
+        if base not in self.accounts.players:
+            new.update({k: [p for p in self.all[k] if base not in p] for k in ("friends", "requests", "blocks", "dropped")})
+        return self.save(**new)
+
     # ---- account files for the PS4
     def file_account(self, base):
         """what hd_online.Accounts says about a player who is not in the website's list: as an entry of that list, or None"""

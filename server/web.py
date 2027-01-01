@@ -14,6 +14,7 @@ import time
 
 import jewels
 import sync_with_windurango
+import upkeep
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SESSION_HOURS, MAX_SESSIONS, MAX_NONCES = 12, 5000, 2000
@@ -44,7 +45,13 @@ class Web:
         self.open += 1
         try:
             if self.open <= 100:
-                status, kind, body = await asyncio.wait_for(self.handle(reader, writer), 10)
+                try:
+                    status, kind, body = await asyncio.wait_for(self.handle(reader, writer), 10)
+                except (EOFError, OSError, ValueError, asyncio.LimitOverrunError, asyncio.TimeoutError, TimeoutError):
+                    raise
+                except Exception:
+                    upkeep.fault(self.net.log, "at the friends page")
+                    status, kind, body = "500 Internal Server Error", "application/json", b'{"error": "That did not work. The server has written down why."}'
                 writer.write(("HTTP/1.1 %s\r\nContent-Type: %s; charset=utf-8\r\nContent-Length: %d\r\n%s\r\n"
                               % (status, kind, len(body), HEADERS)).encode() + body)
                 await asyncio.wait_for(writer.drain(), 10)
@@ -63,12 +70,14 @@ class Web:
         if method == "GET" and path.rstrip("/") == "":
             return "200 OK", "text/html", self.page
         length = fields.get("content-length", "0")
-        if method != "POST" or not path.startswith("/api/") or not length.isdigit() or int(length) > 2000:
+        if method != "POST" or not path.startswith("/api/") or not (length.isascii() and length.isdigit()) or int(length) > 2000:
             return "404 Not Found", "text/plain", b"not here"
         # behind our own proxy (a loopback connection) the visitor's address is what the proxy added last
         address = writer.get_extra_info("peername")[0]
         if address in ("127.0.0.1", "::1"):
             address = fields.get("x-forwarded-for", address).split(",")[-1].strip()[:45]
+        if self.s.banned.address(address):
+            return "403 Forbidden", "application/json", b'{"error": "This server does not let you in."}'
         got = self.api(path[5:], await reader.readexactly(int(length)), address)
         status, answer = await got if inspect.isawaitable(got) else got
         return status, "application/json", json.dumps(answer).encode()
@@ -114,9 +123,17 @@ class Web:
             if self.s.accounts.players.get(base):
                 return "409 Conflict", {"error": "You have an account file already: the one you got on the website."}
             made = self.net.store.account_file(base, q.get("new") == "yes")
+            if made and q.get("new") == "yes":    # perhaps because somebody else has the old one
+                self.net.end_sign_ins(base, q["token"], file=True)
             return ("200 OK", {"file": made}) if made else ("409 Conflict", {"error": "That did not work. Try again in a minute."})
         if what == "pcsave":
             return self.pc_save(base, q)
+        if what == "news":
+            return self.news(base)
+        if what == "earlier":
+            return self.earlier(base)
+        if what == "putback":
+            return self.put_back(base, q)
         if what == "jewels" and self.s.config["freeJewels"]:
             return self.take_jewels(base, q)
         return "404 Not Found", {"error": "Not here."}
@@ -137,7 +154,7 @@ class Web:
             return refused
         record = self.s.accounts.get(base)
         right = self.proof(self.key(base, record["secret"] if record else "-"), b"webpag", bytes.fromhex(nonce), bytes(16), base, 0)
-        if not hmac.compare_digest(right.hex().encode(), q.get("proof", "").encode()) or not record:
+        if not hmac.compare_digest(right.hex().encode(), q.get("proof", "").encode()) or not record or self.s.banned.player(base):
             return refused
         return "200 OK", {"token": self.open_session(base, now)}
 
@@ -153,6 +170,8 @@ class Web:
     # ---- shadPS4 logins
     async def login(self, q, now):
         base = await self.net.check(q.get("name", ""), q.get("password", ""))
+        if base and self.s.banned.player(base):
+            return "403 Forbidden", {"error": "This server does not let you in."}
         if not base:
             return "403 Forbidden", {"error": "This name and password do not belong together."}
         return "200 OK", {"token": self.open_session(base, now)}
@@ -165,7 +184,7 @@ class Web:
             return "401 Unauthorized", {"error": "Sign in again."}
         if not base and not self.s.config["newLogins"]:
             return "403 Forbidden", {"error": "On this server only players with an account file can make a login. Sign in with that file first."}
-        made, why = await self.net.make_login(q.get("name", ""), q.get("password", ""), base)
+        made, why = await self.net.make_login(q.get("name", ""), q.get("password", ""), base, q.get("token"))
         if not made:
             return "409 Conflict", {"error": {"name": "The name needs 3 to 16 letters without accents, digits, - or _.", "password": "The password needs 8 to 100 characters.",
                                               "taken": "This name is taken. Choose another one."}.get(why, "That did not work. Try again in a minute.")}
@@ -174,7 +193,7 @@ class Web:
     def friend(self, base, q):
         """ask somebody, say yes or no, remove, block"""
         what, s = q.get("do", ""), self.net.store
-        other = q["id"] if q.get("id") in s.known() else s.find(q.get("name", "").strip())
+        other = q["id"] if q.get("id") in s.known() else s.find(q.get("name", "").strip()) or s.find(re.sub("[^A-Za-z0-9_-]+", "_", q.get("name", "")).strip("_"))      # a gamertag as the lobby shows it
         if what not in ("add", "remove", "block", "unblock"):
             return "400 Bad Request", {"error": "That request is broken."}
         if not other:
@@ -206,6 +225,7 @@ class Web:
         friends.sort(key=lambda f: (not f["lobby"], not f["online"], str(f["name"]).lower()))
         people = lambda list_: [{"id": b, "name": s.name(b)} for b in list_]  # noqa: E731
         return {"name": s.name(base), "login": s.all["logins"].get(base, {}).get("name"), "shadPS4": base in self.net.sessions,
+                "shadNet": {"host": self.s.config["publicAddress"], "port": self.s.config["shadnetPort"], "web": self.s.config["shadnetWebPort"]},
                 "file": "website" if base in self.s.accounts.players else "here" if base in s.all["files"] else "",
                 "asking": people(s.asking(base)), "asked": people(s.asked_by(base)), "blocked": people(s.blocks_of(base)), "inGame": bool(me), "lobby": mine,
                 **self.s.sync.state(base), "saveHere": self.s.saves.has(base),
@@ -223,6 +243,26 @@ class Web:
                 await self.s.sync.link(base, int(player), int(user), q.get("keep", ""))
             else:
                 await self.s.sync.unlink(base, int(player))
+        except sync_with_windurango.No as why:
+            return "409 Conflict", {"error": str(why)}
+        return "200 OK", {}
+
+    def news(self, base):
+        """what the server has seen of this player, and what it has refused and why; the log's newest lines for an owner"""
+        login = self.net.store.all["logins"].get(base, {}).get("name")
+        owner = bool(login) and login.lower() in {str(n).lower() for n in self.s.config["owners"]}
+        save = self.s.saves.read(base, 0)
+        return "200 OK", {**self.s.news.read(base), "save": save[1] if save and save[0] else 0, **({"log": list(map(upkeep.without_addresses, upkeep.lately))} if owner else {})}
+
+    async def earlier(self, base):
+        return "200 OK", {"players": await asyncio.to_thread(self.s.sync.earlier, base)}
+
+    async def put_back(self, base, q):
+        """an earlier save counts again. player: as in pc_save; save: its id, from earlier()"""
+        if not re.fullmatch("[0-9]{1,10}", q.get("player", "0")) or not re.fullmatch("[0-9-]{1,40}", q.get("save", "")):
+            return "400 Bad Request", {"error": "That request is broken."}
+        try:
+            await self.s.sync.put_back(base, int(q.get("player", "0")), q["save"], lambda: base in self.s.players)
         except sync_with_windurango.No as why:
             return "409 Conflict", {"error": str(why)}
         return "200 OK", {}
