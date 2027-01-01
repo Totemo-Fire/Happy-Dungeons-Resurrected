@@ -5,7 +5,14 @@ Fan-made patches that bring Happy Dungeons (PS4, CUSA09120, version **01.15**) b
 - **shadPS4** 0.22.0 or newer, or a **PS4** with GoldHEN
 - You need your own copy of the game, updated to 01.15. **There are no game files here.**
 
-## Get started
+## Windows: the launcher
+
+The easiest way. It finds the game and shadPS4, makes the patch, sets up everything and starts the game. Nothing has to be installed.
+
+1. Download it from [Releases](https://github.com/Totemo-Fire/Happy-Dungeons-Resurrected/releases). There is one for everybody, and one for Takoroka's server.
+2. Unpack it, open it, press Play. The [launcher guide](LAUNCHER.md) has the details.
+
+## Linux, macOS, PS4, or without the launcher
 
 1. Download this repository (Code, Download ZIP) and unpack it.
 2. Open `patch-maker.html` in your browser.
@@ -44,6 +51,7 @@ You can also make the patches with [Python](builder/README.md).
 
 ## More
 
+- [Launcher guide](LAUNCHER.md)
 - [Help](HELP.md)
 - [Changes](CHANGELOG.md)
 - [Credits](CREDITS.md)
