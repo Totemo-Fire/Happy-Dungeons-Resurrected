@@ -34,6 +34,23 @@ Use a password that you use nowhere else: shadPS4 keeps it readable on your PC.
 
 Choose your resolution and frame rate, then press **Play**. The launcher sets the extra memory for you.
 
+## 5. Controllers and other settings
+
+To set up controllers or change keys, **shadPS4's own launcher is recommended**. You can play without it.
+
+1. Under **Controls**, click **Get shadPS4's launcher** and download the newest Windows file (`win64-qt` in its name).
+2. Click **Choose the file...** and pick that ZIP. You don't have to unpack it.
+3. Click **Controls and settings...**. shadPS4's launcher opens. Change what you like, then **close it**.
+4. Press **Play** in this launcher, not in the other one.
+
+Keys and buttons you already set up in shadPS4 are taken over the first time. Change the players, resolution, frame rate and memory only in this launcher: it sets them again each time. If shadPS4's launcher updates itself, close it and open it from here again.
+
+## If the game crashes
+
+Click **Show the report** and send that ZIP file to the person who helps you. For older ones, open **More** and click **Crash reports and logs**: the last five games are kept.
+
+A report holds shadPS4's log, your picture settings, and your PC's memory and graphics card. Names, logins, passwords, IP addresses (yours and other players') and folders are taken out. Send this ZIP, not shadPS4's own log: that one still has them. The launcher never sends anything by itself. Look through it first if you want to be sure.
+
 ## Everything in one folder
 
 The launcher also looks in its own folder, so this works without choosing anything:
@@ -45,6 +62,7 @@ Happy Dungeons\
   CUSA09120\            the game
   CUSA09120-UPDATE\     the update, if it is separate
   shadPS4\              shadPS4.exe and its files
+  shadPS4QtLauncher\    shadPS4's own launcher, if you use it
   HappyDungeonsData\    optional, an empty folder you make
 ```
 

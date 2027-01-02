@@ -3,6 +3,10 @@
 ## Since the first version
 
 - **Launcher for Windows**: one window, one Play button. Logins, up to four players on one PC, resolution and frame rate, and it can be added to Steam. A special version plays on Takoroka's server
+- Launcher: its texts and groups are now those of the patch maker page
+- Launcher: **Controls and settings** opens shadPS4's own launcher, recommended if you need to set up controllers
+- Launcher: after a crash it offers a report to send, without your name or password
+- Launcher: a game whose update is in a separate folder (`CUSA09120-UPDATE`) now starts with that update
 - Fix: the game no longer crashes when you choose something that costs nothing in the Item Shop, Recycle Shop, Madness Shop or Treasure House. Everybody who plays on a server with free goods needs this fix
 - Patch maker page: it works out the extra graphics memory for every resolution and for sharper 3D models, and shows the number for Additional DMem Allocation. Sizes above 1280 x 720 now need that setting
 - Fix: the extra graphics memory for 4K was too small, which could crash the game while it loads. In the ready-made files "More graphics memory" is now 960 MB instead of 512: **set Additional DMem Allocation to 960 as well**, otherwise the game does not start
