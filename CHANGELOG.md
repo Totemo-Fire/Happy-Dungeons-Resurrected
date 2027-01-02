@@ -3,7 +3,9 @@
 ## Since the first version
 
 - **Launcher for Windows**: one window, one Play button. Logins, up to four players on one PC, resolution and frame rate, and it can be added to Steam. A special version plays on Takoroka's server
+- Fix: the game no longer crashes when you choose something that costs nothing in the Item Shop, Recycle Shop, Madness Shop or Treasure House. Everybody who plays on a server with free goods needs this fix
 - Patch maker page: it works out the extra graphics memory for every resolution and for sharper 3D models, and shows the number for Additional DMem Allocation. Sizes above 1280 x 720 now need that setting
+- Fix: the extra graphics memory for 4K was too small, which could crash the game while it loads. In the ready-made files "More graphics memory" is now 960 MB instead of 512: **set Additional DMem Allocation to 960 as well**, otherwise the game does not start
 - Online play: every CPU now calculates exactly the same dungeon. Before, players with CPUs of different makers could be disconnected after a few steps. **Everybody needs the new online patch**: players with the old one and the new one do not find each other's lobbies
 - Online server: two players who cannot reach each other directly now need only port 31500. Before, they got a network error when the ports 31510 to 31573 were closed. The server also writes why somebody could not join or sign in. Players need no new patch for this
 - Online server: sending a friend request to another player in a lobby works. Before, shadPS4 said "This player's profile couldn't be loaded"

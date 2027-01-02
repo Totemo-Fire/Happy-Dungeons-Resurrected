@@ -7,7 +7,7 @@ The patch is not active. Check the game version (01.15), the folder, and that th
 Remove all other folders whose names begin with `HappyDungeons`, and never switch on "Play Offline" and "Play Online" together.
 
 **It does not start, or crashes while loading, at a high resolution.**
-Set Additional DMem Allocation in shadPS4's settings of the game to the number that the patch maker page shows. With the ready-made files, switch on "More graphics memory" and set it to 512. Or choose a smaller size.
+Set Additional DMem Allocation in shadPS4's settings of the game to the number that the patch maker page shows. With the ready-made files, switch on "More graphics memory" and set it to 960. For 4K, or 3440 x 1440 with 3x, together with sharper 3D models in menus that is not enough: make your patch with the patch maker page. Or choose a smaller size.
 
 **It is too slow.**
 Lower `vblank_frequency`, go back to the original resolution, or try the lighter graphics.

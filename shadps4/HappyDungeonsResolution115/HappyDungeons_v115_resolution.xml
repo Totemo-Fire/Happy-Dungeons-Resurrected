@@ -50,7 +50,7 @@
             <Line Type="bytes" Address="0x00420332" Value="4181FD1C020000"/>
         </PatchList>
     </Metadata>
-    <Metadata Title="Happy Dungeons" Name="Higher resolution: 2560 x 1440" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 2560 x 1440. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 512 in the shadPS4 settings of this game." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+    <Metadata Title="Happy Dungeons" Name="Higher resolution: 2560 x 1440" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 2560 x 1440. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 960 in the shadPS4 settings of this game." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
         <PatchList>
             <Line Type="bytes" Address="0x004452D1" Value="48B8000020450000B444"/>
             <Line Type="bytes" Address="0x00927673" Value="C74024000A0000"/>
@@ -75,7 +75,7 @@
             <Line Type="bytes" Address="0x00445179" Value="48B8000A0000A0050000"/>
         </PatchList>
     </Metadata>
-    <Metadata Title="Happy Dungeons" Name="Higher resolution: 3440 x 1440" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 3440 x 1440. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 512 in the shadPS4 settings of this game. HUD and menus stay in the middle." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+    <Metadata Title="Happy Dungeons" Name="Higher resolution: 3440 x 1440" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 3440 x 1440. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 960 in the shadPS4 settings of this game. HUD and menus stay in the middle." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
         <PatchList>
             <Line Type="bytes" Address="0x004452D1" Value="48B8000057450000B444"/>
             <Line Type="bytes" Address="0x00927673" Value="C74024700D0000"/>
@@ -105,7 +105,7 @@
             <Line Type="bytes" Address="0x00445179" Value="48B8700D0000A0050000"/>
         </PatchList>
     </Metadata>
-    <Metadata Title="Happy Dungeons" Name="Higher resolution: 3440 x 1440 Stretchy" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 3440 x 1440. Menus and HUD are stretched out. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 512 in the shadPS4 settings of this game." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+    <Metadata Title="Happy Dungeons" Name="Higher resolution: 3440 x 1440 Stretchy" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 3440 x 1440. Menus and HUD are stretched out. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 960 in the shadPS4 settings of this game." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
         <PatchList>
             <Line Type="bytes" Address="0x004452D1" Value="48B8000057450000B444"/>
             <Line Type="bytes" Address="0x00927673" Value="C74024700D0000"/>
@@ -139,7 +139,7 @@
             <Line Type="bytes" Address="0x00445179" Value="48B8700D0000A0050000"/>
         </PatchList>
     </Metadata>
-    <Metadata Title="Happy Dungeons" Name="Higher resolution: 3840 x 2160" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 3840 x 2160. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 512 in the shadPS4 settings of this game." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+    <Metadata Title="Happy Dungeons" Name="Higher resolution: 3840 x 2160" Author="Happy Dungeons Resurrected" Note="Makes the game draw and output at 3840 x 2160. Increases graphics card and graphics memory demand. Do not enable this with other patches that change game resolution. NOTE: in order to avoid memory issues, switch on More graphics memory as well AND set Additional DMem Allocation to 960 in the shadPS4 settings of this game." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
         <PatchList>
             <Line Type="bytes" Address="0x004452D1" Value="48B80000704500000745"/>
             <Line Type="bytes" Address="0x00927673" Value="C74024000F0000"/>
@@ -164,9 +164,9 @@
             <Line Type="bytes" Address="0x00445179" Value="48B8000F000070080000"/>
         </PatchList>
     </Metadata>
-    <Metadata Title="Happy Dungeons" Name="More graphics memory: 512 MB" Author="Happy Dungeons Resurrected" Note="Set Additional DMem Allocation to 512 in the shadPS4 settings of this game, otherwise it crashes at boot." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
+    <Metadata Title="Happy Dungeons" Name="More graphics memory: 960 MB" Author="Happy Dungeons Resurrected" Note="Set Additional DMem Allocation to 960 in the shadPS4 settings of this game, otherwise it crashes at boot." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">
         <PatchList>
-            <Line Type="bytes" Address="0x021A7B88" Value="0000C0C500000000"/>
+            <Line Type="bytes" Address="0x021A7B88" Value="0000C0E100000000"/>
         </PatchList>
     </Metadata>
     <Metadata Title="Happy Dungeons" Name="Sharper textures at an angle" Author="Happy Dungeons Resurrected" Note="Floors, walls and other surfaces seen at an angle stay sharp further away (16x anisotropic filter). Works at any resolution and with every other part. Incurs a performance impact." PatchVer="0.9" AppVer="01.15" AppElf="eboot.bin" isEnabled="false">

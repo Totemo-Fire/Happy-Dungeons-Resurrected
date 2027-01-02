@@ -9,6 +9,17 @@
             <Line Type="bytes" Address="0x004DAE5F" Value="E81C6A53010F1F4000"/>
         </PatchList>
     </Metadata>
+    <Metadata Title="Happy Dungeons" Name="Free Shop Goods Fix" Author="Happy Dungeons Resurrected" Note="Fixes an original game bug where the game crashed when selecting goods that cost nothing in the Item Shop, Recycle Shop, Madness Shop or Treasure House." PatchVer="0.1" AppVer="01.15" AppElf="eboot.bin" isEnabled="true">
+        <PatchList>
+            <Line Type="bytes" Address="0x01A118C0" Value="B86300000031D2C34C89F685DB74F1F7FBC3898D4094FFFF85C974E4F7F9C3898D90A4FFFF85C974D7F7F9C3"/>
+            <Line Type="bytes" Address="0x01A12000" Value="4183BD90000000007505E9B1F8FFFF41F7BD90000000C34183BF90000000007505E99AF8FFFF41F7BF90000000C3"/>
+            <Line Type="bytes" Address="0x02053888" Value="E83BE09BFF"/>
+            <Line Type="bytes" Address="0x0205AB8E" Value="E83F6D9BFF0F1F00"/>
+            <Line Type="bytes" Address="0x0208973A" Value="E8A08198FF0F1F00"/>
+            <Line Type="bytes" Address="0x01F358CA" Value="E831C7ADFF6690"/>
+            <Line Type="bytes" Address="0x020C64EF" Value="E823BB94FF6690"/>
+        </PatchList>
+    </Metadata>
     <Metadata Title="Happy Dungeons" Name="shadPS4: Disable light-based emulator crashes" Author="Happy Dungeons Resurrected" Note="Disables some lights that cause shadPS4 to crash. This patch will be removed once the fix in the emulator is applied." PatchVer="0.3" AppVer="01.15" AppElf="eboot.bin" isEnabled="true">
         <PatchList>
             <Line Type="bytes" Address="0x004102C0" Value="C39090"/>
